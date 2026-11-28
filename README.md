@@ -1,0 +1,332 @@
+# arquivix-notas
+
+**The Rust SDK for the [Arquivix](https://notas.arquivix.com) NFS-e API.** Register companies, calculate taxes, issue Brazilian service invoices (NFS-e), follow them by webhook and download the PDF and XML, from Rust 1.75+.
+
+- **Async** on `tokio` + `reqwest` with `rustls` (no OpenSSL).
+- **`Result`-based errors.** API, network and timeout failures are `Err(ArquivixError::…)` values carrying the server's stable `code`, the HTTP `status`, the `request_id` and the field-level `details`. Nothing panics.
+- **Pagination built in.** Every list returns `Paginated<T>` (`{ data, pagination }`), and `.iterate(params)` streams every page.
+- **Safe retries.** Issuing an invoice and sending an email accept an idempotency key.
+- **Webhook signature check** in constant time.
+
+Full API reference: <https://notas.arquivix.com/en/docs>. Machine-readable contract (OpenAPI 0.3.0): <https://notas.arquivix.com/openapi.json>; a copy is vendored in `spec/openapi.json`.
+
+## Install
+
+```toml
+[dependencies]
+arquivix-notas = "0.3"
+tokio = { version = "1", features = ["full"] }
+```
+
+## Quickstart
+
+Start with a `arquivix_test_...` key: invoices issued with it have no fiscal value.
+
+```rust
+use arquivix_notas::Arquivix Notas;
+
+#[tokio::main]
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let arquivix = Arquivix Notas::builder()
+        .api_key("arquivix_test_...") // or set ARQUIVIX_API_KEY
+        // .base_url("https://api.notas.arquivix.com") // default; also read from ARQUIVIX_BASE_URL
+        .build()?;
+
+    let page = arquivix.companies().list(Default::default()).await?;
+    println!("{} companies", page.data.len());
+    Ok(())
+}
+```
+
+### Register a company
+
+```rust
+use arquivix_notas::{CompanyCreateParams, TaxRegime};
+
+let company = arquivix
+    .companies()
+    .create(&CompanyCreateParams {
+        legal_name: "Empresa Exemplo Ltda".into(),
+        tax_id: "11222333000181".into(),
+        tax_regime: TaxRegime::SimplesNacional, // MEI or SimplesNacional: the only regimes Arquivix Notas serves
+        simples_rate: Some("6.54".into()), // required for Simples Nacional: effective DAS rate (%)
+        simples_iss_rate: None,
+        municipality_code: "3550308".into(), // IBGE code, 7 digits
+        default_service_code: Some("010101".into()), // used when an invoice omits service.code
+        trade_name: None,
+        municipal_reg: None,
+        send_municipal_reg: None,
+        simple_national: None,
+        special_regime: None,
+        address: None,
+    })
+    .await?;
+```
+
+In `live`, also upload the A1 certificate with `arquivix.certificates().upload(...)`. The company is ready when `company.status` is `"ready"` and `company.setup_gaps` is empty.
+
+### Issue up to 50 invoices at once
+
+`create_batch` takes 1 to 50 items (they can belong to different companies). Items are checked one by one: valid ones are saved together, invalid ones come back `rejected` and are not saved. Send an `idempotency_key` per item, so repeating the batch after a timeout returns the saved ones with `replayed`. To declare a deduction from the ISS base, set `deduction` on the invoice (greater than 0 and less than `amount` minus `discount`).
+
+```rust
+use arquivix_notas::{InvoiceBatchItem, InvoiceCreateParams, InvoiceServiceInput};
+
+let item = |row: u32, amount: f64| InvoiceBatchItem {
+    invoice: InvoiceCreateParams {
+        company_tax_id: Some("11222333000181".into()),
+        service: InvoiceServiceInput { description: Some("Consultoria".into()), ..Default::default() },
+        amount,
+        competence_date: "2026-10-16".into(),
+        ..Default::default()
+    },
+    idempotency_key: Some(format!("sheet-row-{row}")),
+};
+
+let batch = arquivix.invoices().create_batch(&[item(2, 150.5), item(3, 300.0)]).await?;
+for result in batch.results.iter().filter(|r| r.status == "rejected") {
+    println!("{} {:?}", result.index, result.error);
+}
+```
+
+The route allows 10 batches per minute per tenant (`429` with `Retry-After`).
+
+### Estimate the taxes before issuing
+
+Nothing is issued, stored or charged.
+
+```rust
+use arquivix_notas::{InvoiceCreateParams, InvoiceServiceInput};
+
+let estimate = arquivix
+    .invoices()
+    .calculate(&InvoiceCreateParams {
+        company_tax_id: Some("11222333000181".into()),
+        service: InvoiceServiceInput {
+            description: Some("Consultoria".into()),
+            ..Default::default()
+        },
+        amount: 1500.0,
+        competence_date: "2026-10-16".into(),
+        ..Default::default()
+    })
+    .await?;
+// estimate.status is "ready" or "blocked": a fiscal gap is data, not an error.
+```
+
+### Issue an invoice
+
+Issuing is asynchronous: a successful call means the request was accepted, not that the invoice is authorized. Follow the status with `invoices().get()` or webhooks.
+
+```rust
+use arquivix_notas::{InvoiceCreateParams, InvoiceCustomerInput, InvoiceServiceInput};
+
+let invoice = arquivix
+    .invoices()
+    .create(
+        &InvoiceCreateParams {
+            company_tax_id: Some("11222333000181".into()), // or company_id
+            // The customer is optional; when sent, tax_id (CPF or CNPJ) is required.
+            customer: Some(InvoiceCustomerInput {
+                tax_id: "52998224725".into(),
+                name: Some("Cliente".into()),
+                email: Some("cliente@example.com".into()),
+                ..Default::default()
+            }),
+            service: InvoiceServiceInput {
+                description: Some("Consultoria".into()), // code and city default to the company's
+                ..Default::default()
+            },
+            amount: 150.50,
+            competence_date: "2026-10-16".into(),
+            ..Default::default()
+        },
+        Some("order-42"), // idempotency key: the same key never issues twice
+    )
+    .await?;
+println!("queued {}", invoice.id);
+```
+
+`create` returns an `InvoiceCreated`: the invoice for an immediate issuance, or a `Schedule` when `options.type` is `Schedule` or `Recurring` (see below).
+
+### Schedule or repeat an invoice
+
+`options.type` `Schedule` or `Recurring` create a *schedule* (answer `202`): the note only exists when it runs (09:00 America/Sao_Paulo, Monday to Friday). `competence_date` is the first run and must be from tomorrow on.
+
+```rust
+use arquivix_notas::{Frequency, InvoiceOptions, InvoiceType, RecurrenceOptions};
+
+let created = arquivix.invoices().create(&InvoiceCreateParams {
+    company_tax_id: Some("11222333000181".into()),
+    service: InvoiceServiceInput { description: Some("Mensalidade".into()), ..Default::default() },
+    amount: 300.0,
+    competence_date: "2026-12-01".into(),
+    options: Some(InvoiceOptions {
+        invoice_type: Some(InvoiceType::Recurring),
+        recurrence: Some(RecurrenceOptions { frequency: Frequency::Monthly, ends_on: None }),
+        ..Default::default()
+    }),
+    ..Default::default()
+}, Some("mensalidade-acme")).await?;
+let schedule = created.into_schedule().expect("a schedule");
+
+let runs = arquivix.schedules().list_runs(&schedule.id, None, None).await?;
+arquivix.schedules().pause(&schedule.id).await?; // also resume, cancel, update, list, get
+```
+
+### Look up a CNPJ, saved customers and favorite services
+
+```rust
+let company = arquivix.cnpj().lookup("11222333000181").await?;
+println!("{} ({})", company.legal_name, company.situation);
+
+let customers = arquivix.customers().search(&Default::default()).await?; // also get, update, remove, iterate
+let favorites = arquivix.service_favorites().list("company-uuid").await?; // also create, remove
+```
+
+### Send the monthly package to the accountant
+
+```rust
+arquivix.accountant_package().update("company-uuid", Some("contador@example.com")).await?;
+let sent = arquivix.accountant_package().send("company-uuid", "2026-10").await?;
+let zip = arquivix.invoice_package().download("company-uuid", "2026-10", None).await?; // bytes of the ZIP
+```
+
+### Import a spreadsheet
+
+```rust
+use arquivix_notas::{ImportEmitParams, ImportStartParams};
+
+let started = arquivix.imports().start(&ImportStartParams::new(std::fs::read("notas.csv")?).file_name("notas.csv")).await?;
+// poll arquivix.imports().get(&started.id) until status is Ready, fix rows with update_row, then:
+arquivix.imports().emit(&started.id, &ImportEmitParams::default()).await?;
+```
+
+Also in the SDK: substitute an authorized invoice (`invoices().substitute`), resolve `manual_review` (`invoices().review`), the DPS numbering (`dps_sequence()`), fiscal profiles, service tax profiles and payment platform integrations (`integrations()`, `integration_connections()`, `integration_operations()`).
+
+### Cancel an invoice
+
+`cancel` takes a reason (`IssueError`, `ServiceNotProvided` or `Other`) and an optional description. To cancel an `authorized` invoice, or one still `processing`, the API requires a description of 15 to 255 characters; for a `queued` invoice it is optional.
+
+```rust
+use arquivix_notas::{InvoiceCancelParams, InvoiceCancellationReason, InvoiceStatus};
+
+let params = InvoiceCancelParams::new(InvoiceCancellationReason::IssueError)
+    .description("Issued with the wrong amount");
+let invoice = arquivix.invoices().cancel("inv_…", &params).await?;
+// queued -> Cancelled right away; authorized -> Cancelling while the Sefin
+// processes it; processing -> stays Processing with cancellation_requested_at set.
+
+// Later, check the result:
+let invoice = arquivix.invoices().get("inv_…").await?;
+match invoice.status {
+    InvoiceStatus::Cancelled => println!("cancelled at {:?}", invoice.cancelled_at),
+    InvoiceStatus::Cancelling => println!("still cancelling"),
+    InvoiceStatus::Authorized => println!("rejected: {:?}", invoice.last_error_message),
+    other => println!("status {}", other.as_str()),
+}
+```
+
+Invoices in `retry_pending`, `reconciliation_required` or `manual_review` fail with `ArquivixError::Api` status `409` and code `ERROR_INVOICE_NOT_CANCELLABLE`. An invalid description fails with `422`. The `nfse.invoice.cancelled` and `nfse.invoice.cancellation_rejected` webhooks report the outcome. Cancelling an authorized NFS-e does not refund the credit.
+
+### Error handling
+
+```rust
+use arquivix_notas::ArquivixError;
+
+match arquivix.invoices().get("inv_…").await {
+    Ok(invoice) => println!("{invoice:?}"),
+    Err(ArquivixError::Api { status, code, details, request_id, .. }) => {
+        eprintln!("API error {status} ({code}), request {request_id:?}: {details:?}");
+    }
+    Err(e @ ArquivixError::Timeout) => eprintln!("retry later: {e}"),
+    Err(e) => eprintln!("fatal: {e}"),
+}
+```
+
+`ArquivixError` variants: `Api` (with `status`, `code`, `message`, `details`, `request_id`, `retry_after`), `Network`, `Timeout`, `InvalidUrl`, `Config`.
+
+### Iterate every page
+
+```rust
+let all: Vec<_> = arquivix.invoices().iterate(&Default::default()).collect().await?; // a failed page is the first Err
+```
+
+### Download the PDF or XML
+
+The invoice must be `authorized` and have its documents ready.
+
+```rust
+let pdf = arquivix.invoices().pdf("inv_…").await?;
+std::fs::write(pdf.file_name.as_deref().unwrap_or("invoice.pdf"), &pdf.bytes)?;
+```
+
+### Verify webhook signatures
+
+```rust
+use arquivix_notas::verify_signature;
+
+// raw_body: the request body bytes exactly as received (do not re-serialize);
+// the header is X-Arquivix-Signature.
+if verify_signature(&raw_body, signature_header, "whsec_…") {
+    // authentic: deduplicate by the event id, the same event can arrive twice
+}
+```
+
+## Resources
+
+All 94 operations of the contract are covered (`tests/contract_coverage.rs` checks them against `spec/openapi.json`).
+
+| Namespace | Operations |
+|---|---|
+| `arquivix.companies()` | `create`, `list`, `iterate`, `get`, `update`, `remove` |
+| `arquivix.certificates()` | `upload`, `list`, `remove` |
+| `arquivix.invoices()` | `create`, `create_batch`, `calculate`, `list`, `iterate`, `get`, `events`, `pdf`, `xml`, `download_url`, `send_email`, `cancel`, `substitute`, `overview`, `review` |
+| `arquivix.schedules()` | `list`, `iterate`, `get`, `update`, `pause`, `resume`, `cancel`, `list_runs` |
+| `arquivix.imports()` | `start`, `list`, `get`, `emit`, `rows`, `iterate_rows`, `update_row`, `discard`, `download_template`, `download_errors` |
+| `arquivix.customers()` / `arquivix.cnpj()` | `search`, `iterate`, `get`, `update`, `remove` / `lookup` |
+| `arquivix.service_favorites()` | `list`, `create`, `remove` |
+| `arquivix.accountant_package()` / `arquivix.invoice_package()` | `get`, `update`, `send`, `list_sends` / `summary`, `download` |
+| `arquivix.fiscal_profiles()` / `arquivix.service_tax_profiles()` / `arquivix.dps_sequence()` | `list`, `upsert`, `approve` / `list`, `create`, `update`, `remove`, `approve` / `get`, `set` |
+| `arquivix.integrations()` / `.integration_connections()` / `.integration_operations()` | `list_providers` / `list`, `create`, `get`, `validate`, `update_credentials`, `activate`, `pause`, `disconnect`, `list_rules`, `replace_rules`, `list_events`, `list_operations` / `complete_customer`, `retry` |
+| `arquivix.webhooks()` | `list`, `create`, `remove`, `test`, `.deliveries().{list, iterate, stats, retry}` |
+| `arquivix.credits()` | `balance`, `plans`, `history`, `iterate_history`, `preview_purchase` |
+| `arquivix.billing()` | `plan`, `usage` |
+| `arquivix.fiscal_portal()` | `status` |
+| `arquivix.plans()` | `list`, `get` (public price catalog, no API key), `quote` (outside the contract) |
+| `arquivix.health()` | `live`, `ready` |
+
+Changing plans and the billing portal exist only in the dashboard, so they are not in the SDK.
+
+## Configuration
+
+| Option | Environment | Default |
+|---|---|---|
+| `api_key` | `ARQUIVIX_API_KEY` | required |
+| `base_url` | `ARQUIVIX_BASE_URL` | `https://api.notas.arquivix.com` |
+| `prefix` | none | `v1` |
+| `timeout` | none | 30s |
+| `allow_insecure_http` | none | `false` (`http://` only for loopback and private hosts) |
+
+## Behavior
+
+- **Auth.** Every request sends `X-API-Key`. Keys are `arquivix_test_...` or `arquivix_live_...` and belong to one account and environment; the key decides the environment.
+- **Plans.** Plan slugs are `free`, `solo`, `equipe`, `empresa` and `escala` (plus `self-hosted`): treat the slug as an open string and read the allowances from the plan.
+- **Environment.** Webhooks and integration connections are tied to the environment of the key that created them: manage live ones with a `arquivix_live_` key. Webhook URLs on private networks are refused.
+- **Responses.** Single resources and list items come back as the API's `data`; lists add `pagination`. Optional fields are `Option<_>`.
+- **Errors.** `code` is the API's `ERROR_*` code, falling back to `http_<status>`; local failures use `network_error` and `timeout`. On `429`, `retry_after` holds the seconds to wait.
+
+## Development
+
+```bash
+cargo fmt --check
+cargo clippy --all-targets -- -D warnings
+cargo test       # wiremock tests; the contract test is #[ignore] without env
+cargo doc --no-deps
+```
+
+The contract test in `tests/contract.rs` runs only when `ARQUIVIX_API_KEY` and `ARQUIVIX_BASE_URL` point to a reachable instance.
+
+## License
+
+MIT, see [LICENSE](LICENSE).
