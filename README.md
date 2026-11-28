@@ -29,7 +29,7 @@ use arquivix_notas::Arquivix Notas;
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let arquivix = Arquivix Notas::builder()
         .api_key("arquivix_test_...") // or set ARQUIVIX_API_KEY
-        // .base_url("https://api.notas.arquivix.com") // default; also read from ARQUIVIX_BASE_URL
+        // .base_url("https://api-notas.arquivix.com") // default; also read from ARQUIVIX_BASE_URL
         .build()?;
 
     let page = arquivix.companies().list(Default::default()).await?;
@@ -303,7 +303,7 @@ Changing plans and the billing portal exist only in the dashboard, so they are n
 | Option | Environment | Default |
 |---|---|---|
 | `api_key` | `ARQUIVIX_API_KEY` | required |
-| `base_url` | `ARQUIVIX_BASE_URL` | `https://api.notas.arquivix.com` |
+| `base_url` | `ARQUIVIX_BASE_URL` | `https://api-notas.arquivix.com` |
 | `prefix` | none | `v1` |
 | `timeout` | none | 30s |
 | `allow_insecure_http` | none | `false` (`http://` only for loopback and private hosts) |

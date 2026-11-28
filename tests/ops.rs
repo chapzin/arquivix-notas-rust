@@ -125,7 +125,7 @@ fn connection() -> Value {
     json!({
         "id": UUID, "provider": "stripe", "environment": "test", "companyId": UUID2,
         "state": "draft", "externalAccountId": null, "activeFrom": null,
-        "webhookUrl": "https://api.notas.arquivix.com/v1/integrations/inbound/x",
+        "webhookUrl": "https://api-notas.arquivix.com/v1/integrations/inbound/x",
         "createdAt": "2026-11-24T00:00:00Z"
     })
 }

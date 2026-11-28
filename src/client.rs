@@ -25,7 +25,7 @@ use crate::resources::webhooks::Webhooks;
 use crate::transport::Transport;
 
 /// Default public API base URL (production).
-pub const DEFAULT_BASE_URL: &str = "https://api.notas.arquivix.com";
+pub const DEFAULT_BASE_URL: &str = "https://api-notas.arquivix.com";
 
 /// The Arquivix NFS-e API client.
 ///
@@ -38,7 +38,7 @@ pub const DEFAULT_BASE_URL: &str = "https://api.notas.arquivix.com";
 ///
 /// let arquivix = Arquivix::builder()
 ///     .api_key("arquivix_test_...")
-///     .base_url("https://api.notas.arquivix.com")
+///     .base_url("https://api-notas.arquivix.com")
 ///     .build()?;
 /// let companies = arquivix.companies().list(Default::default()).await?;
 /// # Ok(())
