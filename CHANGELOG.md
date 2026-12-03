@@ -6,9 +6,9 @@ Follows the public API contract of `spec/openapi.json` (146 operations; `info.ve
 
 ### Added
 
-- Payment reminder: `companies().get_payment_reminder|set_payment_reminder` (`/companies/{id}/payment-reminder`), `PaymentReminder` and `SetPaymentReminderParams` (`enabled`, `days_after_issue` 1–30, `reply_to`). Errors `422 PAYMENT_REMINDER_DAYS_INVALID` and `PAYMENT_REMINDER_REPLY_TO_INVALID`.
-- Push devices and preferences of a signed-in person: `devices().register|delete` (`POST /devices`, `DELETE /devices/{id}`, `404 DEVICE_NOT_FOUND`) and `notification_preferences().get|update` (`/notification-preferences`). An API key answers `403 USER_REQUIRED`.
-- NFS-e imported read only from the national portal: `external_invoices().list|iterate|get` (`/external-invoices`, filters `company_id`, `direction`, `year`), `ExternalInvoice`. Cancelling or replacing one answers `409 EXTERNAL_INVOICE_READ_ONLY`.
+- Payment reminder: `companies().get_payment_reminder|set_payment_reminder` (`/companies/{id}/payment-reminder`), `PaymentReminder` and `SetPaymentReminderParams` (`enabled`, `days_after_issue` 1–30, `reply_to`). Errors `422 ERROR_PAYMENT_REMINDER_DAYS_INVALID` and `ERROR_PAYMENT_REMINDER_REPLY_TO_INVALID`.
+- Push devices and preferences of a signed-in person: `devices().register|delete` (`POST /devices`, `DELETE /devices/{id}`, `404 ERROR_DEVICE_NOT_FOUND`) and `notification_preferences().get|update` (`/notification-preferences`). An API key answers `403 ERROR_USER_REQUIRED`.
+- NFS-e imported read only from the national portal: `external_invoices().list|iterate|get` (`/external-invoices`, filters `company_id`, `direction`, `year`), `ExternalInvoice`. Cancelling or replacing one answers `409 ERROR_EXTERNAL_INVOICE_READ_ONLY`.
 - `invoices().overview_with(&OverviewParams { period, source })` with `source` `arquivix|all|external`; `InvoiceOverview.source`.
 - `companies().revenue_summary_by_origin(id, year, origem)`; `RevenueSummary.origem` and `faturado_por_origem`.
 

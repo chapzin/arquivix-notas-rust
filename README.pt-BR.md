@@ -85,7 +85,7 @@ let lembrete = arquivix.companies().set_payment_reminder(&empresa_id, &SetPaymen
 
 ## NFS-e emitidas fora do Arquivix Notas (somente leitura)
 
-Notas importadas do portal nacional: as que a empresa emitiu em outro lugar (`issued`) e as que recebeu como tomadora (`received`). Não gastam crédito; cancelar ou substituir uma delas aqui responde `409 EXTERNAL_INVOICE_READ_ONLY`.
+Notas importadas do portal nacional: as que a empresa emitiu em outro lugar (`issued`) e as que recebeu como tomadora (`received`). Não gastam crédito; cancelar ou substituir uma delas aqui responde `409 ERROR_EXTERNAL_INVOICE_READ_ONLY`.
 
 ```rust
 let pagina = arquivix.external_invoices().list(&ExternalInvoiceListParams {
@@ -104,7 +104,7 @@ let visao = arquivix.invoices().overview_with(&OverviewParams {
 
 ## Aparelhos e preferências de push (pessoa logada)
 
-`devices()` e `notification_preferences()` são da pessoa logada no app: com chave de API respondem `403 USER_REQUIRED`.
+`devices()` e `notification_preferences()` são da pessoa logada no app: com chave de API respondem `403 ERROR_USER_REQUIRED`.
 
 ```rust
 arquivix.devices().register(&RegisterDeviceParams { token: token_fcm, platform: DevicePlatform::Ios }).await?;

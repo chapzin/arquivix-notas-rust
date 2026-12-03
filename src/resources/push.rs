@@ -1,5 +1,5 @@
 //! Devices and push preferences of a signed-in person. These routes need a
-//! person's session: called with an API key they answer `403 USER_REQUIRED`.
+//! person's session: called with an API key they answer `403 ERROR_USER_REQUIRED`.
 
 use crate::error::ArquivixError;
 use crate::resources::companies::encode;
@@ -25,7 +25,7 @@ impl<'c> Devices<'c> {
         self.transport.request_json(&spec).await
     }
 
-    /// Forget a device (`DELETE /devices/:id`); unknown answers `404 DEVICE_NOT_FOUND`.
+    /// Forget a device (`DELETE /devices/:id`); unknown answers `404 ERROR_DEVICE_NOT_FOUND`.
     pub async fn delete(&self, id: &str) -> Result<Deleted, ArquivixError> {
         let spec = RequestSpec::delete(&format!("/devices/{}", encode(id)));
         self.transport.request_json(&spec).await

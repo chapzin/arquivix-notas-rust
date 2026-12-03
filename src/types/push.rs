@@ -1,7 +1,7 @@
 //! Devices and push preferences of a signed-in person.
 //!
 //! These routes belong to a person's session (the mobile app): called with an
-//! API key they answer `403 USER_REQUIRED`.
+//! API key they answer `403 ERROR_USER_REQUIRED`.
 
 use serde::{Deserialize, Serialize};
 

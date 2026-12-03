@@ -105,7 +105,7 @@ async fn payment_reminder_days_out_of_range_is_an_api_error() {
         "PUT",
         &p,
         422,
-        json!({ "code": "PAYMENT_REMINDER_DAYS_INVALID", "message": "1 a 30 dias." }),
+        json!({ "code": "ERROR_PAYMENT_REMINDER_DAYS_INVALID", "message": "1 a 30 dias." }),
     )
     .await;
     let err = arquivix
@@ -120,7 +120,7 @@ async fn payment_reminder_days_out_of_range_is_an_api_error() {
         .await
         .unwrap_err();
     assert_eq!(err.status(), 422);
-    assert_eq!(err.code(), "PAYMENT_REMINDER_DAYS_INVALID");
+    assert_eq!(err.code(), "ERROR_PAYMENT_REMINDER_DAYS_INVALID");
 }
 
 #[tokio::test]
@@ -154,7 +154,7 @@ async fn devices_with_an_api_key_answer_user_required() {
         "POST",
         "/v1/devices",
         403,
-        json!({ "code": "USER_REQUIRED", "message": "Somente com sessão." }),
+        json!({ "code": "ERROR_USER_REQUIRED", "message": "Somente com sessão." }),
     )
     .await;
     let err = arquivix
@@ -165,7 +165,7 @@ async fn devices_with_an_api_key_answer_user_required() {
         })
         .await
         .unwrap_err();
-    assert_eq!(err.code(), "USER_REQUIRED");
+    assert_eq!(err.code(), "ERROR_USER_REQUIRED");
 }
 
 #[tokio::test]
@@ -265,7 +265,7 @@ async fn cancelling_an_external_invoice_is_read_only() {
         "POST",
         &p,
         409,
-        json!({ "code": "EXTERNAL_INVOICE_READ_ONLY", "message": "Somente leitura." }),
+        json!({ "code": "ERROR_EXTERNAL_INVOICE_READ_ONLY", "message": "Somente leitura." }),
     )
     .await;
     let err = arquivix
@@ -278,7 +278,7 @@ async fn cancelling_an_external_invoice_is_read_only() {
         .await
         .unwrap_err();
     assert_eq!(err.status(), 409);
-    assert_eq!(err.code(), "EXTERNAL_INVOICE_READ_ONLY");
+    assert_eq!(err.code(), "ERROR_EXTERNAL_INVOICE_READ_ONLY");
 }
 
 #[tokio::test]

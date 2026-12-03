@@ -1,7 +1,7 @@
 //! NFS-e Arquivix Notas did not issue, imported read only from the national
 //! portal: those the company issued elsewhere and those it received as taker.
 //! They never use credits and cannot be cancelled or replaced here (`409
-//! EXTERNAL_INVOICE_READ_ONLY`).
+//! ERROR_EXTERNAL_INVOICE_READ_ONLY`).
 
 use serde::{Deserialize, Serialize};
 

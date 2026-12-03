@@ -304,7 +304,7 @@ let reminder = arquivix.companies().set_payment_reminder(&company_id, &SetPaymen
 
 ### NFS-e issued outside Arquivix Notas (read only)
 
-NFS-e imported from the national portal: those the company issued elsewhere (`issued`) and those it received as taker (`received`). They never use credits; cancelling or replacing one here answers `409 EXTERNAL_INVOICE_READ_ONLY`.
+NFS-e imported from the national portal: those the company issued elsewhere (`issued`) and those it received as taker (`received`). They never use credits; cancelling or replacing one here answers `409 ERROR_EXTERNAL_INVOICE_READ_ONLY`.
 
 ```rust
 let page = arquivix.external_invoices().list(&ExternalInvoiceListParams {
@@ -321,7 +321,7 @@ let overview = arquivix.invoices().overview_with(&OverviewParams {
 
 ### Push devices and preferences (signed-in person)
 
-`devices()` and `notification_preferences()` belong to a person signed in to the app: called with an API key they answer `403 USER_REQUIRED`.
+`devices()` and `notification_preferences()` belong to a person signed in to the app: called with an API key they answer `403 ERROR_USER_REQUIRED`.
 
 ```rust
 let device = arquivix.devices().register(&RegisterDeviceParams {
