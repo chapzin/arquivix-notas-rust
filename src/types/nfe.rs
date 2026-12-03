@@ -52,6 +52,10 @@ pub struct RevenueSummary {
     /// Year total of each origin, whatever `origem` is (absent before 0.6.0).
     #[serde(default)]
     pub faturado_por_origem: Option<RevenueByOrigin>,
+    /// `producao`: the limit fields count only production notes (in the test environment they
+    /// come from the production company with the same CNPJ).
+    #[serde(default)]
+    pub limite_base: Option<String>,
     /// The twelve months, January first, in reais.
     pub por_mes: Vec<f64>,
     /// Limit of the regime for the year, in reais; `None` without a limit.

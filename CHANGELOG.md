@@ -10,7 +10,8 @@ Follows the public API contract of `spec/openapi.json` (146 operations; `info.ve
 - Push devices and preferences of a signed-in person: `devices().register|delete` (`POST /devices`, `DELETE /devices/{id}`, `404 ERROR_DEVICE_NOT_FOUND`) and `notification_preferences().get|update` (`/notification-preferences`). An API key answers `403 ERROR_USER_REQUIRED`.
 - NFS-e imported read only from the national portal: `external_invoices().list|iterate|get` (`/external-invoices`, filters `company_id`, `direction`, `year`), `ExternalInvoice`. Cancelling or replacing one answers `409 ERROR_EXTERNAL_INVOICE_READ_ONLY`.
 - `invoices().overview_with(&OverviewParams { period, source })` with `source` `arquivix|all|external`; `InvoiceOverview.source`.
-- `companies().revenue_summary_by_origin(id, year, origem)`; `RevenueSummary.origem` and `faturado_por_origem`.
+- `companies().revenue_summary_by_origin(id, year, origem)`; `RevenueSummary.origem` and `faturado_por_origem`, and `limite_base` (`producao`: the limit fields count only production notes).
+- `ExplainedError` gains `tela` (the panel screen where the field is fixed) and `onde_corrigir`; `acao` may be `falar_com_suporte`.
 
 ### Changed
 

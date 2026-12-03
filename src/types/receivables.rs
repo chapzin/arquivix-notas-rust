@@ -89,7 +89,15 @@ pub struct ExplainedError {
     /// The field to fix, such as `tomador.cpf`.
     #[serde(default)]
     pub campo: Option<String>,
-    /// `corrigir_campo`, `tentar_depois`, `falar_com_contador` or `cadastrar_na_prefeitura`.
+    /// Panel screen where the field is fixed: `nota.cliente`, `nota.servico`, `nota.data`,
+    /// `empresa`, `empresa.numeracao` or `empresa.certificado`; `None` when there is none.
+    #[serde(default)]
+    pub tela: Option<String>,
+    /// Where to fix it, in plain Portuguese.
+    #[serde(default)]
+    pub onde_corrigir: Option<String>,
+    /// `corrigir_campo`, `tentar_depois`, `falar_com_contador`, `cadastrar_na_prefeitura`
+    /// or `falar_com_suporte`.
     pub acao: String,
     /// `false` for a code not known yet.
     pub reconhecido: bool,

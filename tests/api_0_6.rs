@@ -336,6 +336,7 @@ async fn revenue_summary_by_origin_reads_both_totals() {
             "company_id": UUID, "year": 2026, "regime": "MEI", "origem": "externa",
             "faturado_ano": 150.0, "por_mes": [0,0,0,0,0,0,0,0,0,0,150,0],
             "faturado_por_origem": { "arquivix": 1000.0, "externa": 150.0 },
+            "limite_base": "producao",
             "limite_vigente": 81000.0, "limite_regra": "R$ 81.000,00", "percentual_usado": 1.42,
             "projecao_ano": null, "faixa": "ok", "excesso": null, "excesso_efeito": null,
             "aviso_ano_anterior": null, "top_clientes": [], "top_servicos": [] } })))
@@ -351,4 +352,22 @@ async fn revenue_summary_by_origin_reads_both_totals() {
     let by_origin = summary.faturado_por_origem.unwrap();
     assert_eq!(by_origin.arquivix, 1000.0);
     assert_eq!(by_origin.externa, 150.0);
+    assert_eq!(summary.limite_base.as_deref(), Some("producao"));
+}
+
+#[test]
+fn explained_error_reads_screen_and_where_to_fix() {
+    let explained: arquivix_notas::types::receivables::ExplainedError =
+        serde_json::from_value(json!({
+            "codigo": "E0014", "mensagem_leiga": "Número já usado", "campo": "numeracao",
+            "tela": "empresa.numeracao", "onde_corrigir": "Empresa > Numeração",
+            "acao": "falar_com_suporte", "reconhecido": true, "mensagem_original": null
+        }))
+        .unwrap();
+    assert_eq!(explained.tela.as_deref(), Some("empresa.numeracao"));
+    assert_eq!(
+        explained.onde_corrigir.as_deref(),
+        Some("Empresa > Numeração")
+    );
+    assert_eq!(explained.acao, "falar_com_suporte");
 }

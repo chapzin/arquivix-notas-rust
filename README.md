@@ -246,7 +246,7 @@ Sums the authorized NFS-e of the year by competence date. Without a year, the cu
 let only_external = arquivix.companies()
     .revenue_summary_by_origin(&company_id, Some(2026), Some(RevenueOrigin::Externa)).await?;
 // only_external.origem, only_external.faturado_por_origem (arquivix and externa totals);
-// the limit fields always add both origins
+// the limit fields always add both origins; only_external.limite_base == Some("producao"): they count only production notes
 ```
 
 ### NF-e, NFC-e and CT-e (homologação)

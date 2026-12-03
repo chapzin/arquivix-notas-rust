@@ -95,7 +95,7 @@ let pagina = arquivix.external_invoices().list(&ExternalInvoiceListParams {
 }).await?;
 let resumo = arquivix.companies()
     .revenue_summary_by_origin(&empresa_id, Some(2026), Some(RevenueOrigin::Externa)).await?;
-// resumo.faturado_por_origem: totais de arquivix e externa; os campos do limite somam as duas origens
+// resumo.faturado_por_origem: totais de arquivix e externa; os campos do limite somam as duas origens; resumo.limite_base == Some("producao"): contam só notas de produção
 let visao = arquivix.invoices().overview_with(&OverviewParams {
     period: None,
     source: Some(OverviewSource::All),
