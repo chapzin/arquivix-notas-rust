@@ -698,8 +698,8 @@ fn spec_operations() -> Vec<(String, String, String)> {
 }
 
 #[test]
-fn spec_is_contract_0_4_0_with_138_operations() {
-    assert_eq!(spec()["info"]["version"], "0.4.0");
+fn spec_is_contract_0_5_0_with_138_operations() {
+    assert_eq!(spec()["info"]["version"], "0.5.0");
     assert_eq!(spec_operations().len(), 138);
 }
 

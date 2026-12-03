@@ -62,6 +62,18 @@ pub struct RevenueSummary {
     /// `ok`, `atencao` (from 80% of the limit) or `passou`; `None` without a limit.
     #[serde(default)]
     pub faixa: Option<String>,
+    /// `ate_20` or `acima_20` when a MEI went above its limit (LC 123/2006,
+    /// art. 18-A, §7º); `None` otherwise and outside the MEI.
+    #[serde(default)]
+    pub excesso: Option<String>,
+    /// What the excess means for the MEI, in Portuguese, with the provision;
+    /// `None` without an excess.
+    #[serde(default)]
+    pub excesso_efeito: Option<String>,
+    /// MEI only: the previous year went above its own limit, so the company
+    /// may no longer be MEI this year, in Portuguese; `None` otherwise.
+    #[serde(default)]
+    pub aviso_ano_anterior: Option<String>,
     /// Customers with the largest totals.
     #[serde(default)]
     pub top_clientes: Vec<RevenueTopCustomer>,

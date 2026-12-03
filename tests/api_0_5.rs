@@ -105,3 +105,57 @@ async fn email_preferences_update_sends_the_flag() {
 fn viewed_event_is_listed() {
     assert!(WEBHOOK_EVENTS.contains(&"nfse.invoice.viewed"));
 }
+
+fn revenue_summary(overrides: Value) -> Value {
+    let mut body = json!({
+        "company_id": UUID, "year": 2026, "regime": "MEI", "faturado_ano": 64800.0,
+        "por_mes": [], "limite_vigente": 81000.0, "limite_regra": "MEI: R$ 81.000,00",
+        "percentual_usado": 80.0, "projecao_ano": 64800.0, "faixa": "atencao",
+        "excesso": null, "excesso_efeito": null, "aviso_ano_anterior": null,
+        "top_clientes": [], "top_servicos": []
+    });
+    body["por_mes"] = json!(vec![5400.0; 12]);
+    for (k, v) in overrides.as_object().unwrap() {
+        body[k] = v.clone();
+    }
+    json!({ "data": body })
+}
+
+#[tokio::test]
+async fn revenue_summary_of_a_mei_above_the_limit_carries_the_excess() {
+    let efeito = "Acima de 20% do limite: a empresa deixa de ser MEI desde 1º de janeiro (LC 123/2006, art. 18-A, §7º, III).";
+    let aviso =
+        "Em 2025 o faturamento passou do limite do MEI: a empresa pode não ser mais MEI em 2026.";
+    let p = format!("/v1/companies/{UUID}/revenue-summary");
+    let body = revenue_summary(json!({
+        "faturado_ano": 102000.0, "percentual_usado": 125.93, "faixa": "passou",
+        "excesso": "acima_20", "excesso_efeito": efeito, "aviso_ano_anterior": aviso
+    }));
+    let (_server, arquivix) = setup("GET", &p, body).await;
+    let summary = arquivix
+        .companies()
+        .revenue_summary(UUID, Some(2026))
+        .await
+        .unwrap();
+    assert_eq!(summary.excesso.as_deref(), Some("acima_20"));
+    assert_eq!(summary.excesso_efeito.as_deref(), Some(efeito));
+    assert_eq!(summary.aviso_ano_anterior.as_deref(), Some(aviso));
+}
+
+#[tokio::test]
+async fn revenue_summary_outside_the_mei_has_no_excess() {
+    let p = format!("/v1/companies/{UUID}/revenue-summary");
+    let body = revenue_summary(json!({
+        "regime": "Simples Nacional", "limite_vigente": 4800000.0, "percentual_usado": 1.35, "faixa": "ok"
+    }));
+    let (_server, arquivix) = setup("GET", &p, body).await;
+    let summary = arquivix
+        .companies()
+        .revenue_summary(UUID, None)
+        .await
+        .unwrap();
+    assert_eq!(summary.regime.as_deref(), Some("Simples Nacional"));
+    assert_eq!(summary.excesso, None);
+    assert_eq!(summary.excesso_efeito, None);
+    assert_eq!(summary.aviso_ano_anterior, None);
+}
