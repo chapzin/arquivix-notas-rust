@@ -659,3 +659,28 @@ async fn plans_catalog_list_get_and_quote() {
     assert_eq!(quote.total_estimated_cents, 179990);
     assert!(arquivix.plans().quote(0).await.expect("quote").is_none());
 }
+
+#[tokio::test]
+async fn keeps_new_and_unknown_municipality_agreement_status() {
+    for status in ["no_national_issuer", "status_from_the_future"] {
+        let server = MockServer::start().await;
+        let mut company = company_json("c_1");
+        company["municipalityAgreement"] =
+            json!({ "status": status, "agreementType": null, "checkedAt": "2026-12-03T12:00:00Z" });
+        Mock::given(method("GET"))
+            .and(path("/v1/companies/c_1"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(json!({ "data": company })))
+            .mount(&server)
+            .await;
+
+        let company = client_for(&server)
+            .companies()
+            .get("c_1")
+            .await
+            .expect("get company");
+        assert_eq!(
+            company.municipality_agreement.expect("agreement").status,
+            status
+        );
+    }
+}

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- The vendored contract follows the API again (`info.version` 0.6.0, 146 operations): `MunicipalityAgreement` status may be `no_national_issuer` (the municipality is not set up for the national issuers, E0039), and the descriptions of the calculation `pendencias` and of the agreement status were updated. The SDK keeps any status it does not know yet as it came. The contract notes `spec/CHANGELOG.md` and `spec/README.md` were added.
+
 ## 0.6.0 (2026-12-03)
 
 Follows the public API contract of `spec/openapi.json` (146 operations; `info.version` 0.6.0).

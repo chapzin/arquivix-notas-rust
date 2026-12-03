@@ -241,7 +241,8 @@ pub struct Company {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct MunicipalityAgreement {
-    /// `not_checked`, `active`, `inactive`, `unknown` or `not_found`.
+    /// `not_checked`, `active`, `inactive`, `no_national_issuer`, `unknown` or
+    /// `not_found`; a status added later arrives as it came.
     pub status: String,
     /// Agreement type, when known.
     pub agreement_type: Option<String>,
