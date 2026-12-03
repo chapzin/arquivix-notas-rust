@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.5.0 (2026-12-03)
+
+Follows the public API contract of `spec/openapi.json` (138 operations, 51 webhook events; `info.version` is still 0.4.0).
+
+### Added
+
+- Pix, static by the company key, with no automatic reconciliation (a note is marked paid by hand): `companies().get_pix_key|set_pix_key|delete_pix_key` (`/companies/{id}/pix-key`), `invoices().pix|mark_paid|unmark_paid` (`GET /invoices/{id}/pix`, `POST` and `DELETE /invoices/{id}/paid`).
+- E-mail preferences (`GET`/`PUT /email-preferences`, `dasMeiReminder`): `email_preferences().get|update`.
+- Invoice fields: `Invoice.viewed_at|paid_at|explained_error`, `OverviewCounts.viewed|paid`, `InvoiceCalculation.pendencias`.
+- Webhook event `nfse.invoice.viewed`.
+
+### Changed
+
+- `service_codes().suggest` is part of the contract now; it is no longer a preview.
+
 ## 0.4.0
 
 Aligns the SDK with API contract 0.4.0 (129 operations, 50 webhook events). NF-e, NFC-e and CT-e work in homologação (test) only for now; NFS-e is in production.

@@ -2,7 +2,7 @@
 
 **The Rust SDK for the [Arquivix](https://notas.arquivix.com) NFS-e API.** Register companies, calculate taxes, issue Brazilian service invoices (NFS-e), follow them by webhook and download the PDF and XML, from Rust 1.75+.
 
-Status: NFS-e is in production. NF-e, NFC-e and CT-e work in homologação (test) only for now; production comes soon. Regimes: MEI and Simples Nacional. Em português: [README.pt-BR.md](README.pt-BR.md).
+Status: NFS-e is in production. NF-e, NFC-e and CT-e work in homologação (test) only for now; production comes soon. Regimes: MEI and Simples Nacional. Pix: each note carries a static Pix with the company key; there is no automatic reconciliation and a note is marked paid by hand. Em português: [README.pt-BR.md](README.pt-BR.md).
 
 - **Async** on `tokio` + `reqwest` with `rustls` (no OpenSSL).
 - **`Result`-based errors.** API, network and timeout failures are `Err(ArquivixError::…)` values carrying the server's stable `code`, the HTTP `status`, the `request_id` and the field-level `details`. Nothing panics.
@@ -252,13 +252,33 @@ let accepted = arquivix.invoices().create_nfe(&nfe_body, Some("order-1")).await?
 let ready = arquivix.cte().readiness(&company_id).await?;
 ```
 
-### Suggest a service code (preview)
+### Suggest a service code
 
-`service_codes().suggest` follows `GET /service-codes/suggest`, which is not in the published contract yet; until it is, the API may answer `404`.
+`service_codes().suggest` (`GET /service-codes/suggest`) suggests national service codes (cTribNac) for a description in everyday words.
 
 ```rust
 let s = arquivix.service_codes().suggest("criação de sites", Some(&company_id)).await?;
 // s.candidatos[0].c_trib_nac, .descricao, .confianca; s.aviso_mei for a MEI company
+```
+
+### Receive by Pix
+
+Save the company Pix key once: every authorized note then carries a static Pix (BR Code) of its net amount. The Pix is static, by the company key: there is no automatic reconciliation, and a note is marked paid by hand. A key that is not the company CNPJ needs `declaredByOwner: true`.
+
+```rust
+let key = arquivix.companies().set_pix_key(&company_id, &SetPixKeyParams {
+    key_type: PixKeyType::Cnpj,
+    key: "12345678000195".into(),
+    declared_by_owner: None,
+}).await?;
+let pix = arquivix.invoices().pix(&invoice_id).await?; // pix.copia_e_cola, pix.amount
+arquivix.invoices().mark_paid(&invoice_id).await?; // paid_at; unmark_paid undoes it
+```
+
+### E-mail preferences
+
+```rust
+arquivix.email_preferences().update(&EmailPreferences { das_mei_reminder: false }).await?;
 ```
 
 ### Error handling
@@ -331,15 +351,16 @@ Em português: conecte o Claude Code ou o Cursor com o comando acima e peça a n
 
 ## Resources
 
-All 129 operations of the contract are covered (`tests/contract_coverage.rs` checks them against `spec/openapi.json`).
+All 138 operations of the contract are covered (`tests/contract_coverage.rs` checks them against `spec/openapi.json`).
 
 | Namespace | Operations |
 |---|---|
-| `arquivix.companies()` | `create`, `list`, `iterate`, `get`, `update`, `remove`, `revenue_summary`, `get_nfe_settings`, `update_nfe_settings` |
+| `arquivix.companies()` | `create`, `list`, `iterate`, `get`, `update`, `remove`, `revenue_summary`, `get_nfe_settings`, `update_nfe_settings`, `get_pix_key`, `set_pix_key`, `delete_pix_key` |
 | `arquivix.certificates()` | `upload`, `list`, `remove`, `procurador` |
-| `arquivix.invoices()` | `create`, `create_batch`, `calculate`, `list`, `iterate`, `get`, `events`, `pdf`, `xml`, `download_url`, `send_email`, `cancel`, `substitute`, `overview`, `review`, `create_nfe`, `validate`, `get_by_external_id`, `resubmit`, `correct`, `discard`, `sync`, `event_xml`, `pdf_with_layout`, `numbering`, `number_gaps`, `create_inutilization`, `list_inutilizations`, `iterate_inutilizations`, `inutilization_xml` |
+| `arquivix.invoices()` | `create`, `create_batch`, `calculate`, `list`, `iterate`, `get`, `events`, `pdf`, `xml`, `download_url`, `send_email`, `cancel`, `substitute`, `overview`, `review`, `create_nfe`, `validate`, `get_by_external_id`, `resubmit`, `correct`, `discard`, `sync`, `event_xml`, `pdf_with_layout`, `numbering`, `number_gaps`, `create_inutilization`, `list_inutilizations`, `iterate_inutilizations`, `inutilization_xml`, `pix`, `mark_paid`, `unmark_paid` |
 | `arquivix.cte()` | `readiness`, `create`, `list`, `iterate`, `get`, `resubmit`, `cancel`, `correct`, `discard`, `sync`, `list_events`, `event_xml`, `pdf`, `xml` |
-| `arquivix.service_codes()` | `suggest` (preview, outside the contract) |
+| `arquivix.service_codes()` | `suggest` |
+| `arquivix.email_preferences()` | `get`, `update` |
 | `arquivix.schedules()` | `list`, `iterate`, `get`, `update`, `pause`, `resume`, `cancel`, `list_runs`, `list_runs_of_type` |
 | `arquivix.imports()` | `start`, `list`, `get`, `emit`, `rows`, `iterate_rows`, `update_row`, `discard`, `download_template`, `download_errors` |
 | `arquivix.customers()` / `arquivix.cnpj()` | `search`, `iterate`, `get`, `update`, `remove` / `lookup` |

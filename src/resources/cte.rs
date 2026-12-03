@@ -145,9 +145,6 @@ impl<'c> Cte<'c> {
 
 /// Service code suggestion, obtained via
 /// [`Arquivix::service_codes()`](crate::Arquivix::service_codes).
-///
-/// Preview: `GET /service-codes/suggest` is not in the published contract
-/// yet; until it is, the API may answer `404`.
 pub struct ServiceCodes<'c> {
     pub(crate) transport: &'c crate::transport::Transport,
 }

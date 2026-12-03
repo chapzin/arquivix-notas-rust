@@ -498,6 +498,60 @@ const IMPLEMENTED: &[(&str, &str, &str, &str)] = &[
         "companies.update_nfe_settings",
     ),
     (
+        "companies_getPixKey",
+        "GET",
+        "/companies/{id}/pix-key",
+        "companies.get_pix_key",
+    ),
+    (
+        "companies_setPixKey",
+        "PUT",
+        "/companies/{id}/pix-key",
+        "companies.set_pix_key",
+    ),
+    (
+        "companies_deletePixKey",
+        "DELETE",
+        "/companies/{id}/pix-key",
+        "companies.delete_pix_key",
+    ),
+    (
+        "emailPreferences_get",
+        "GET",
+        "/email-preferences",
+        "email_preferences.get",
+    ),
+    (
+        "emailPreferences_update",
+        "PUT",
+        "/email-preferences",
+        "email_preferences.update",
+    ),
+    (
+        "invoices_getPix",
+        "GET",
+        "/invoices/{id}/pix",
+        "invoices.pix",
+    ),
+    (
+        "invoices_markPaid",
+        "POST",
+        "/invoices/{id}/paid",
+        "invoices.mark_paid",
+    ),
+    (
+        "invoices_unmarkPaid",
+        "DELETE",
+        "/invoices/{id}/paid",
+        "invoices.unmark_paid",
+    ),
+    (
+        "serviceCodes_suggest",
+        "GET",
+        "/service-codes/suggest",
+        "service_codes.suggest",
+    ),
+    (
         "companies_revenueSummary",
         "GET",
         "/companies/{id}/revenue-summary",
@@ -644,9 +698,9 @@ fn spec_operations() -> Vec<(String, String, String)> {
 }
 
 #[test]
-fn spec_is_contract_0_4_0_with_129_operations() {
+fn spec_is_contract_0_4_0_with_138_operations() {
     assert_eq!(spec()["info"]["version"], "0.4.0");
-    assert_eq!(spec_operations().len(), 129);
+    assert_eq!(spec_operations().len(), 138);
 }
 
 #[test]

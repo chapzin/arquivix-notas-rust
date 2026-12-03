@@ -7,7 +7,7 @@ use crate::types::common::Environment;
 
 /// Every event a webhook can subscribe to. `webhook.test` is only sent by
 /// `webhooks().test()` and cannot be subscribed.
-pub const WEBHOOK_EVENTS: [&str; 50] = [
+pub const WEBHOOK_EVENTS: [&str; 51] = [
     "nfse.invoice.authorized",
     "nfse.invoice.rejected",
     "nfse.invoice.failed",
@@ -58,6 +58,7 @@ pub const WEBHOOK_EVENTS: [&str; 50] = [
     "cte.document.cancelled",
     "cte.document.cancellation_rejected",
     "cte.document.corrected",
+    "nfse.invoice.viewed",
 ];
 
 /// A registered webhook endpoint.

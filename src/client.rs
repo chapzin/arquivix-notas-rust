@@ -20,6 +20,7 @@ use crate::resources::integrations::{IntegrationConnections, IntegrationOperatio
 use crate::resources::invoice_package::InvoicePackage;
 use crate::resources::invoices::Invoices;
 use crate::resources::plans::Plans;
+use crate::resources::receivables::EmailPreferencesResource;
 use crate::resources::schedules::Schedules;
 use crate::resources::service_favorites::ServiceFavorites;
 use crate::resources::webhooks::Webhooks;
@@ -186,10 +187,14 @@ impl Arquivix {
         Cte::new(&self.transport)
     }
 
-    /// Service code suggestion (preview: the route is not in the published
-    /// contract yet).
+    /// National service code suggestion.
     pub fn service_codes(&self) -> ServiceCodes<'_> {
         ServiceCodes::new(&self.transport)
+    }
+
+    /// E-mail preferences of the account (DAS-MEI reminder).
+    pub fn email_preferences(&self) -> EmailPreferencesResource<'_> {
+        EmailPreferencesResource::new(&self.transport)
     }
 
     /// Health checks (no API key required).

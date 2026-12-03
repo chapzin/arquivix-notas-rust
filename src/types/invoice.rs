@@ -513,6 +513,16 @@ pub struct Invoice {
     /// Flag from the national portal.
     #[serde(default)]
     pub portal_flag: Option<PortalFlag>,
+    /// When the customer first opened the public link (RFC 3339).
+    #[serde(default)]
+    pub viewed_at: Option<String>,
+    /// When the issuer marked the note paid by hand (RFC 3339); there is no
+    /// automatic Pix reconciliation.
+    #[serde(default)]
+    pub paid_at: Option<String>,
+    /// The last error in plain Portuguese (NFS-e).
+    #[serde(default)]
+    pub explained_error: Option<crate::types::receivables::ExplainedError>,
 }
 
 /// Reason for cancelling an invoice.
@@ -889,6 +899,9 @@ pub struct InvoiceCalculation {
     /// Pipeline trace.
     #[serde(default)]
     pub trace: Vec<CalculationTrace>,
+    /// What the Sefin may refuse, in plain Portuguese (warnings only).
+    #[serde(default)]
+    pub pendencias: Vec<crate::types::receivables::Pendency>,
     /// Always `true`: the values are not a fiscal document.
     #[serde(default)]
     pub pre_emission: Option<bool>,
@@ -964,6 +977,12 @@ pub struct OverviewCounts {
     pub processing: i64,
     /// Rejected invoices.
     pub rejected: i64,
+    /// Authorized NFS-e whose public link the customer opened.
+    #[serde(default)]
+    pub viewed: i64,
+    /// Authorized NFS-e marked paid by hand.
+    #[serde(default)]
+    pub paid: i64,
 }
 
 /// Invoices of one day in an overview.

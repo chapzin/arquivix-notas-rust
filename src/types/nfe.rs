@@ -271,7 +271,7 @@ pub struct ServiceCodeMeiWarning {
     pub fonte: String,
 }
 
-/// Answer of `service_codes().suggest` (preview).
+/// Answer of `service_codes().suggest`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ServiceCodeSuggestion {
     /// Candidates, best first.

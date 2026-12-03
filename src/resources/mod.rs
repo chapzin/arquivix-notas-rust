@@ -17,6 +17,7 @@ pub mod invoice_package;
 pub mod invoices;
 pub mod nfe;
 pub mod plans;
+pub mod receivables;
 pub mod schedules;
 pub mod service_favorites;
 pub mod webhooks;
@@ -37,6 +38,7 @@ pub use integrations::{IntegrationConnections, IntegrationOperations, Integratio
 pub use invoice_package::InvoicePackage;
 pub use invoices::Invoices;
 pub use plans::Plans;
+pub use receivables::EmailPreferencesResource;
 pub use schedules::Schedules;
 pub use service_favorites::ServiceFavorites;
 pub use webhooks::{Deliveries, WebhookListParams, Webhooks};
