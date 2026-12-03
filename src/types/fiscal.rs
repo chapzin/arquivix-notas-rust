@@ -413,7 +413,7 @@ pub struct DpsSequence {
 #[serde(rename_all = "camelCase")]
 pub struct DpsSequenceSetParams {
     /// The last number issued elsewhere; the next invoice uses the following
-    /// one. Below the current number fails with `DPS_NUMBER_BELOW_CURRENT`.
+    /// one. Below the current number fails with `ERROR_DPS_NUMBER_BELOW_CURRENT`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub last_number: Option<i64>,
 }

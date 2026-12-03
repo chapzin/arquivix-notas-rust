@@ -25,7 +25,7 @@ impl<'c> DpsSequenceResource<'c> {
     /// Continue the numbering from the last note issued elsewhere
     /// (`PUT /companies/:id/dps-sequence`).
     ///
-    /// A number below the current one fails with `DPS_NUMBER_BELOW_CURRENT`.
+    /// A number below the current one fails with `ERROR_DPS_NUMBER_BELOW_CURRENT`.
     pub async fn set(
         &self,
         company_id: &str,

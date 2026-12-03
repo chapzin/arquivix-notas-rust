@@ -84,8 +84,8 @@ impl<'c> Cnpj<'c> {
 
     /// Look up the registration data of a CNPJ (`GET /cnpj/:cnpj`).
     ///
-    /// Fails with `CNPJ_INVALID` (bad digits), 404 (not found) or
-    /// `CNPJ_LOOKUP_UNAVAILABLE` (the registry is down).
+    /// Fails with `ERROR_CNPJ_INVALID` (bad digits), 404 (not found) or
+    /// `ERROR_CNPJ_LOOKUP_UNAVAILABLE` (the registry is down).
     pub async fn lookup(&self, cnpj: &str) -> Result<CnpjProfile, ArquivixError> {
         let spec = RequestSpec::get(&format!("/cnpj/{}", encode(cnpj)));
         self.transport.request_json(&spec).await

@@ -66,7 +66,7 @@ Aligns the SDK with API contract 0.3.0 (94 operations).
 - Plan slugs are now `free`, `solo`, `equipe`, `empresa`, `escala`; `developer`, `growth`, `scale` and `volume` are gone. Slugs are open strings.
 - `invoices().create` returns `InvoiceCreated` (an invoice, or a `Schedule` for `SCHEDULE` and `RECURRING`); use `.into_invoice()` / `.into_schedule()`.
 - `CreditBalance`: removed `tenant_id`, `overage_units` and `overage_amount_cents`; added `plan_remaining` and `avulso_balance`; `balance` and `hard_limit` are `i64` (`balance` includes the loose notes).
-- `BillingUsage`: removed `overage_units` and `overage_amount_cents`; added `avulso_balance`; `hard_limit` is `i64`. `BillingSubscription` gained `stripe_portal_available`, `stripe_subscription` and `pix_subscription`. The 404 of a workspace without a plan has code `NO_PLAN_ASSIGNED`.
+- `BillingUsage`: removed `overage_units` and `overage_amount_cents`; added `avulso_balance`; `hard_limit` is `i64`. `BillingSubscription` gained `stripe_portal_available`, `stripe_subscription` and `pix_subscription`. The 404 of a workspace without a plan has code `ERROR_NO_PLAN_ASSIGNED`.
 - `Invoice` follows the contract: removed `document_key_version`; `service_snapshot.{code, description, municipality_code}`, `fiscal_provider` and `fiscal_schema_version` are required; `documents_status` and the e-mail statuses are enums; `InvoiceStage` has `Cancelled`.
 - `InvoiceCustomerInput.tax_id` is now `Option<String>` (a customer outside Brazil uses `foreign`).
 - `invoices().send_email` takes the optional destination: `send_email(id, email, idempotency_key)`.

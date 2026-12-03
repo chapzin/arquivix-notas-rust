@@ -52,7 +52,7 @@ impl<'c> AccountantPackage<'c> {
     /// Send the package of `month` (`YYYY-MM`) to the accountant now
     /// (`POST /companies/:company_id/accountant-package/send`).
     ///
-    /// A package over the size limit fails with `PACKAGE_TOO_LARGE`.
+    /// A package over the size limit fails with `ERROR_PACKAGE_TOO_LARGE`.
     pub async fn send(
         &self,
         company_id: &str,
