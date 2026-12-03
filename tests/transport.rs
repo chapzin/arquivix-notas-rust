@@ -261,7 +261,9 @@ async fn rate_limit_error_exposes_retry_after() {
         .respond_with(
             ResponseTemplate::new(429)
                 .insert_header("retry-after", "7")
-                .set_body_json(json!({ "code": "RATE_LIMITED", "message": "slow down" })),
+                .set_body_json(
+                    json!({ "code": "ERROR_RATE_LIMIT_EXCEEDED", "message": "slow down" }),
+                ),
         )
         .mount(&server)
         .await;
@@ -366,7 +368,7 @@ async fn iterate_surfaces_first_page_failure_as_err() {
     Mock::given(method("GET"))
         .and(path("/v1/companies"))
         .respond_with(ResponseTemplate::new(500).set_body_json(json!({
-            "code": "INTERNAL", "message": "boom"
+            "code": "ERROR_INTERNAL", "message": "boom"
         })))
         .mount(&server)
         .await;
@@ -380,7 +382,7 @@ async fn iterate_surfaces_first_page_failure_as_err() {
     match result {
         Err(ArquivixError::Api { status, code, .. }) => {
             assert_eq!(status, 500);
-            assert_eq!(code, "INTERNAL");
+            assert_eq!(code, "ERROR_INTERNAL");
         }
         other => panic!("expected Api error, got {other:?}"),
     }

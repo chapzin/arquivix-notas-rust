@@ -299,10 +299,16 @@ async fn cnpj_lookup_parses_the_profile_and_maps_errors() {
     assert_eq!(profile.simples, Some(true));
     assert_eq!(profile.address.state, "SP");
 
-    let (_s, arquivix) = setup("GET", "/v1/cnpj/123", 422, api_error(422, "CNPJ_INVALID")).await;
+    let (_s, arquivix) = setup(
+        "GET",
+        "/v1/cnpj/123",
+        422,
+        api_error(422, "ERROR_CNPJ_INVALID"),
+    )
+    .await;
     assert_eq!(
         arquivix.cnpj().lookup("123").await.unwrap_err().code(),
-        "CNPJ_INVALID"
+        "ERROR_CNPJ_INVALID"
     );
 }
 
@@ -426,7 +432,7 @@ async fn accountant_package_too_large_is_an_error_code() {
         "POST",
         &format!("/v1/companies/{UUID}/accountant-package/send"),
         422,
-        api_error(422, "PACKAGE_TOO_LARGE"),
+        api_error(422, "ERROR_PACKAGE_TOO_LARGE"),
     )
     .await;
     let err = arquivix
@@ -434,7 +440,7 @@ async fn accountant_package_too_large_is_an_error_code() {
         .send(UUID, "2026-10")
         .await
         .unwrap_err();
-    assert_eq!(err.code(), "PACKAGE_TOO_LARGE");
+    assert_eq!(err.code(), "ERROR_PACKAGE_TOO_LARGE");
 }
 
 // ------------------------------------------------------------ invoice package
@@ -1189,7 +1195,13 @@ async fn dps_sequence_get_set_and_below_current() {
     assert_eq!(r.last_number, 99);
     assert_eq!(sent(&server).await.1, json!({ "lastNumber": 99 }));
 
-    let (_s, arquivix) = setup("PUT", &p, 422, api_error(422, "DPS_NUMBER_BELOW_CURRENT")).await;
+    let (_s, arquivix) = setup(
+        "PUT",
+        &p,
+        422,
+        api_error(422, "ERROR_DPS_NUMBER_BELOW_CURRENT"),
+    )
+    .await;
     let err = arquivix
         .dps_sequence()
         .set(
@@ -1200,7 +1212,7 @@ async fn dps_sequence_get_set_and_below_current() {
         )
         .await
         .unwrap_err();
-    assert_eq!(err.code(), "DPS_NUMBER_BELOW_CURRENT");
+    assert_eq!(err.code(), "ERROR_DPS_NUMBER_BELOW_CURRENT");
 }
 
 // --------------------------------------------------------------- integrations
@@ -1473,12 +1485,12 @@ async fn no_plan_assigned_is_an_error_code() {
         "GET",
         "/v1/billing/plan",
         404,
-        api_error(404, "NO_PLAN_ASSIGNED"),
+        api_error(404, "ERROR_NO_PLAN_ASSIGNED"),
     )
     .await;
     assert_eq!(
         arquivix.billing().plan().await.unwrap_err().code(),
-        "NO_PLAN_ASSIGNED"
+        "ERROR_NO_PLAN_ASSIGNED"
     );
 }
 
