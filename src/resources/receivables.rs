@@ -6,7 +6,10 @@ use crate::resources::companies::encode;
 use crate::resources::{Companies, Invoices};
 use crate::transport::RequestSpec;
 use crate::types::invoice::Invoice;
-use crate::types::receivables::{EmailPreferences, InvoicePix, PixKey, SetPixKeyParams};
+use crate::types::receivables::{
+    EmailPreferences, InvoicePix, PaymentReminder, PixKey, SetPaymentReminderParams,
+    SetPixKeyParams,
+};
 
 impl<'c> Companies<'c> {
     /// Pix key of the company, `None` when it has none
@@ -30,6 +33,24 @@ impl<'c> Companies<'c> {
     pub async fn delete_pix_key(&self, id: &str) -> Result<(), ArquivixError> {
         let spec = RequestSpec::delete(&format!("/companies/{}/pix-key", encode(id)));
         self.transport.request_unit(&spec).await
+    }
+
+    /// Payment reminder of the company (`GET /companies/:id/payment-reminder`).
+    pub async fn get_payment_reminder(&self, id: &str) -> Result<PaymentReminder, ArquivixError> {
+        let spec = RequestSpec::get(&format!("/companies/{}/payment-reminder", encode(id)));
+        self.transport.request_json(&spec).await
+    }
+
+    /// Turn the payment reminder on or off, or change its days and reply
+    /// address (`PUT /companies/:id/payment-reminder`).
+    pub async fn set_payment_reminder(
+        &self,
+        id: &str,
+        params: &SetPaymentReminderParams,
+    ) -> Result<PaymentReminder, ArquivixError> {
+        let spec = RequestSpec::put(&format!("/companies/{}/payment-reminder", encode(id)))
+            .json(params)?;
+        self.transport.request_json(&spec).await
     }
 }
 

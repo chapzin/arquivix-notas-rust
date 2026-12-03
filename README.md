@@ -10,13 +10,13 @@ Status: NFS-e is in production. NF-e, NFC-e and CT-e work in homologação (test
 - **Safe retries.** Issuing an invoice and sending an email accept an idempotency key.
 - **Webhook signature check** in constant time.
 
-Full API reference: <https://notas.arquivix.com/en/docs>. Machine-readable contract (OpenAPI 0.4.0): <https://notas.arquivix.com/openapi.json>; a copy is vendored in `spec/openapi.json`.
+Full API reference: <https://notas.arquivix.com/en/docs>. Machine-readable contract (OpenAPI 0.6.0): <https://notas.arquivix.com/openapi.json>; a copy is vendored in `spec/openapi.json`.
 
 ## Install
 
 ```toml
 [dependencies]
-arquivix-notas = "0.4"
+arquivix-notas = "0.6"
 tokio = { version = "1", features = ["full"] }
 ```
 
@@ -240,7 +240,14 @@ let summary = arquivix.companies().revenue_summary(&company_id, Some(2026)).awai
 // summary.excesso (Some("ate_20" | "acima_20") or None), summary.excesso_efeito, summary.aviso_ano_anterior (MEI above the limit; all three null outside the MEI)
 ```
 
-Sums the authorized NFS-e of the year by competence date. Without a year, the current one.
+Sums the authorized NFS-e of the year by competence date. Without a year, the current one. The NFS-e the company issued outside Arquivix Notas, imported from the national portal, count too:
+
+```rust
+let only_external = arquivix.companies()
+    .revenue_summary_by_origin(&company_id, Some(2026), Some(RevenueOrigin::Externa)).await?;
+// only_external.origem, only_external.faturado_por_origem (arquivix and externa totals);
+// the limit fields always add both origins
+```
 
 ### NF-e, NFC-e and CT-e (homologação)
 
@@ -280,6 +287,49 @@ arquivix.invoices().mark_paid(&invoice_id).await?; // paid_at; unmark_paid undoe
 
 ```rust
 arquivix.email_preferences().update(&EmailPreferences { das_mei_reminder: false }).await?;
+```
+
+### Payment reminder
+
+Off by default. When on, the customer of each NFS-e issued from then on gets at most 2 e-mails with the QR Code, the Pix copia e cola and the link of the note, while the note is authorized and not marked paid, and the company has a Pix key. The customer can stop them from the link in the e-mail.
+
+```rust
+let reminder = arquivix.companies().set_payment_reminder(&company_id, &SetPaymentReminderParams {
+    enabled: Some(true),
+    days_after_issue: Some(3), // 1 to 30
+    reply_to: Some(Some("financeiro@example.com".into())), // Some(None): the owner's e-mail
+}).await?;
+// reminder.max_reminders == 2, reminder.enabled_at
+```
+
+### NFS-e issued outside Arquivix Notas (read only)
+
+NFS-e imported from the national portal: those the company issued elsewhere (`issued`) and those it received as taker (`received`). They never use credits; cancelling or replacing one here answers `409 EXTERNAL_INVOICE_READ_ONLY`.
+
+```rust
+let page = arquivix.external_invoices().list(&ExternalInvoiceListParams {
+    company_id: Some(company_id.clone()),
+    direction: Some(ExternalInvoiceDirection::Issued),
+    year: Some(2026),
+    ..Default::default()
+}).await?;
+let overview = arquivix.invoices().overview_with(&OverviewParams {
+    period: Some(OverviewPeriod::ThirtyDays),
+    source: Some(OverviewSource::All), // also the imported NFS-e, as OverviewRecentInvoice::External
+}).await?;
+```
+
+### Push devices and preferences (signed-in person)
+
+`devices()` and `notification_preferences()` belong to a person signed in to the app: called with an API key they answer `403 USER_REQUIRED`.
+
+```rust
+let device = arquivix.devices().register(&RegisterDeviceParams {
+    token: fcm_token, platform: DevicePlatform::Android,
+}).await?;
+arquivix.notification_preferences().update(&UpdateNotificationPreferencesParams {
+    push: PushPreferencesUpdate { invoice_viewed: Some(false), ..Default::default() },
+}).await?;
 ```
 
 ### Error handling
@@ -352,16 +402,18 @@ Em português: conecte o Claude Code ou o Cursor com o comando acima e peça a n
 
 ## Resources
 
-All 138 operations of the contract are covered (`tests/contract_coverage.rs` checks them against `spec/openapi.json`).
+All 146 operations of the contract are covered (`tests/contract_coverage.rs` checks them against `spec/openapi.json`).
 
 | Namespace | Operations |
 |---|---|
-| `arquivix.companies()` | `create`, `list`, `iterate`, `get`, `update`, `remove`, `revenue_summary`, `get_nfe_settings`, `update_nfe_settings`, `get_pix_key`, `set_pix_key`, `delete_pix_key` |
+| `arquivix.companies()` | `create`, `list`, `iterate`, `get`, `update`, `remove`, `revenue_summary`, `revenue_summary_by_origin`, `get_nfe_settings`, `update_nfe_settings`, `get_pix_key`, `set_pix_key`, `delete_pix_key`, `get_payment_reminder`, `set_payment_reminder` |
 | `arquivix.certificates()` | `upload`, `list`, `remove`, `procurador` |
-| `arquivix.invoices()` | `create`, `create_batch`, `calculate`, `list`, `iterate`, `get`, `events`, `pdf`, `xml`, `download_url`, `send_email`, `cancel`, `substitute`, `overview`, `review`, `create_nfe`, `validate`, `get_by_external_id`, `resubmit`, `correct`, `discard`, `sync`, `event_xml`, `pdf_with_layout`, `numbering`, `number_gaps`, `create_inutilization`, `list_inutilizations`, `iterate_inutilizations`, `inutilization_xml`, `pix`, `mark_paid`, `unmark_paid` |
+| `arquivix.invoices()` | `create`, `create_batch`, `calculate`, `list`, `iterate`, `get`, `events`, `pdf`, `xml`, `download_url`, `send_email`, `cancel`, `substitute`, `overview`, `overview_with`, `review`, `create_nfe`, `validate`, `get_by_external_id`, `resubmit`, `correct`, `discard`, `sync`, `event_xml`, `pdf_with_layout`, `numbering`, `number_gaps`, `create_inutilization`, `list_inutilizations`, `iterate_inutilizations`, `inutilization_xml`, `pix`, `mark_paid`, `unmark_paid` |
 | `arquivix.cte()` | `readiness`, `create`, `list`, `iterate`, `get`, `resubmit`, `cancel`, `correct`, `discard`, `sync`, `list_events`, `event_xml`, `pdf`, `xml` |
 | `arquivix.service_codes()` | `suggest` |
 | `arquivix.email_preferences()` | `get`, `update` |
+| `arquivix.external_invoices()` | `list`, `iterate`, `get` |
+| `arquivix.devices()` / `arquivix.notification_preferences()` | `register`, `delete` / `get`, `update` (signed-in person only) |
 | `arquivix.schedules()` | `list`, `iterate`, `get`, `update`, `pause`, `resume`, `cancel`, `list_runs`, `list_runs_of_type` |
 | `arquivix.imports()` | `start`, `list`, `get`, `emit`, `rows`, `iterate_rows`, `update_row`, `discard`, `download_template`, `download_errors` |
 | `arquivix.customers()` / `arquivix.cnpj()` | `search`, `iterate`, `get`, `update`, `remove` / `lookup` |

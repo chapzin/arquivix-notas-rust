@@ -994,6 +994,122 @@ pub struct OverviewDay {
     pub count: i64,
 }
 
+/// Which notes an overview counts.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum OverviewSource {
+    /// Only the notes issued in Arquivix Notas (default).
+    Arquivix,
+    /// Also the NFS-e the company issued elsewhere, imported from the national portal.
+    All,
+    /// Only the imported NFS-e.
+    External,
+}
+
+impl OverviewSource {
+    /// The exact string the API expects on the wire.
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            OverviewSource::Arquivix => "arquivix",
+            OverviewSource::All => "all",
+            OverviewSource::External => "external",
+        }
+    }
+}
+
+/// Parameters of [`Invoices::overview_with`](crate::Invoices::overview_with).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct OverviewParams {
+    /// `7d` (default) or `30d`.
+    pub period: Option<OverviewPeriod>,
+    /// `arquivix` (default), `all` or `external`.
+    pub source: Option<OverviewSource>,
+}
+
+/// Short line of an NF-e or NFC-e in an overview.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OverviewNfeItem {
+    /// Id.
+    pub id: String,
+    /// `nfe` or `nfce`.
+    #[serde(rename = "type")]
+    pub invoice_type: String,
+    /// Company id.
+    pub company_id: String,
+    /// `test` or `live`.
+    pub environment: String,
+    /// NF-e status, such as `authorized` or `denied`.
+    pub status: String,
+    /// Number of the note.
+    #[serde(default)]
+    pub number: Option<i64>,
+    /// Access key.
+    #[serde(default)]
+    pub access_key: Option<String>,
+    /// Total of the note (`vNF`), a decimal text.
+    #[serde(default)]
+    pub amount: Option<String>,
+    /// Name of the recipient.
+    #[serde(default)]
+    pub recipient_name: Option<String>,
+    /// Your own reference.
+    pub external_id: Option<String>,
+    /// Authorization (RFC 3339).
+    #[serde(default)]
+    pub authorized_at: Option<String>,
+    /// Creation (RFC 3339).
+    pub created_at: String,
+}
+
+/// Short line of an NFS-e issued outside Arquivix Notas in an overview
+/// (`source: "external"`, read only).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OverviewExternalItem {
+    /// Id (use it with `external_invoices().get`).
+    pub id: String,
+    /// Always `nfse`.
+    #[serde(rename = "type")]
+    pub invoice_type: String,
+    /// Always `external`.
+    pub source: String,
+    /// Always `true`.
+    pub read_only: bool,
+    /// Company id.
+    pub company_id: String,
+    /// `test` or `live`.
+    pub environment: String,
+    /// `authorized` or `cancelled`.
+    pub status: String,
+    /// NFS-e number.
+    #[serde(default)]
+    pub number: Option<i64>,
+    /// Access key.
+    pub access_key: String,
+    /// Service amount (`vServ`), a decimal text.
+    pub amount: String,
+    /// Name of the taker.
+    #[serde(default)]
+    pub recipient_name: Option<String>,
+    /// Processed at the national portal (`dhProc`).
+    pub authorized_at: String,
+    /// Same as `authorized_at`.
+    pub created_at: String,
+}
+
+/// One of the newest notes of an overview.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum OverviewRecentInvoice {
+    /// A whole NFS-e issued in Arquivix Notas.
+    Nfse(Box<Invoice>),
+    /// An NFS-e imported from the national portal.
+    External(OverviewExternalItem),
+    /// An NF-e or NFC-e.
+    Nfe(OverviewNfeItem),
+}
+
 /// Invoice overview of the tenant and environment.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -1006,8 +1122,12 @@ pub struct InvoiceOverview {
     pub from: String,
     /// `7d` or `30d`.
     pub period: String,
-    /// The latest invoices.
-    pub recent_invoices: Vec<Invoice>,
+    /// The 5 newest notes of every type: a whole NFS-e, a short NF-e/NFC-e
+    /// line or a short line of an NFS-e issued outside Arquivix Notas.
+    pub recent_invoices: Vec<OverviewRecentInvoice>,
+    /// `arquivix`, `all` or `external` (absent before contract 0.6.0).
+    #[serde(default)]
+    pub source: Option<String>,
     /// Time zone of the days.
     pub timezone: String,
     /// End of the window.

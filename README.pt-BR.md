@@ -4,13 +4,13 @@
 
 Situação: a NFS-e está em produção. NF-e, NFC-e e CT-e funcionam por enquanto só em homologação (teste); a produção vem em breve. Regimes: MEI e Simples Nacional. Pix: estático pela chave da empresa, sem conciliação automática; a nota é marcada como paga à mão.
 
-Contrato: OpenAPI 0.4.0, 138 operações, cópia em [`spec/openapi.json`](spec/openapi.json). Toda operação tem método, e o teste de cobertura confere. A lista completa de recursos e métodos está no [README.md](README.md).
+Contrato: OpenAPI 0.6.0, 146 operações, cópia em [`spec/openapi.json`](spec/openapi.json). Toda operação tem método, e o teste de cobertura confere. A lista completa de recursos e métodos está no [README.md](README.md).
 
 ## Instalação
 
 ```toml
 [dependencies]
-arquivix-notas = "0.4"
+arquivix-notas = "0.6"
 tokio = { version = "1", features = ["full"] }
 ```
 
@@ -69,6 +69,48 @@ let key = arquivix.companies().set_pix_key(&empresa_id, &SetPixKeyParams {
 }).await?;
 let pix = arquivix.invoices().pix(&nota_id).await?; // pix.copia_e_cola, pix.amount
 arquivix.invoices().mark_paid(&nota_id).await?; // paid_at; unmark_paid undoes it
+```
+
+## Lembrete de cobrança
+
+Desligado por padrão. Ligado, o cliente de cada NFS-e emitida a partir daí recebe no máximo 2 e-mails com o QR Code, o Pix copia e cola e o link da nota, enquanto ela estiver autorizada e não marcada como paga, e a empresa tiver chave Pix. O cliente pode parar pelo link do e-mail.
+
+```rust
+let lembrete = arquivix.companies().set_payment_reminder(&empresa_id, &SetPaymentReminderParams {
+    enabled: Some(true),
+    days_after_issue: Some(3), // 1 a 30
+    reply_to: Some(None),      // a resposta vai para o e-mail do dono da conta
+}).await?;
+```
+
+## NFS-e emitidas fora do Arquivix Notas (somente leitura)
+
+Notas importadas do portal nacional: as que a empresa emitiu em outro lugar (`issued`) e as que recebeu como tomadora (`received`). Não gastam crédito; cancelar ou substituir uma delas aqui responde `409 EXTERNAL_INVOICE_READ_ONLY`.
+
+```rust
+let pagina = arquivix.external_invoices().list(&ExternalInvoiceListParams {
+    company_id: Some(empresa_id.clone()),
+    year: Some(2026),
+    ..Default::default()
+}).await?;
+let resumo = arquivix.companies()
+    .revenue_summary_by_origin(&empresa_id, Some(2026), Some(RevenueOrigin::Externa)).await?;
+// resumo.faturado_por_origem: totais de arquivix e externa; os campos do limite somam as duas origens
+let visao = arquivix.invoices().overview_with(&OverviewParams {
+    period: None,
+    source: Some(OverviewSource::All),
+}).await?;
+```
+
+## Aparelhos e preferências de push (pessoa logada)
+
+`devices()` e `notification_preferences()` são da pessoa logada no app: com chave de API respondem `403 USER_REQUIRED`.
+
+```rust
+arquivix.devices().register(&RegisterDeviceParams { token: token_fcm, platform: DevicePlatform::Ios }).await?;
+arquivix.notification_preferences().update(&UpdateNotificationPreferencesParams {
+    push: PushPreferencesUpdate { invoice_paid: Some(false), ..Default::default() },
+}).await?;
 ```
 
 ## Preferências de e-mail

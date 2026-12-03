@@ -18,7 +18,7 @@ use crate::types::integration::IntegrationOperation;
 use crate::types::nfe::{
     Document, DpsNumberingCheck, IntegrationOperationListParams, IntegrationOperationResolveParams,
     NfeInutilizationCreateParams, NfeInutilizationListParams, NfeLastNumber, NfeNumberGap,
-    NfeNumberingParams, NfeType, PdfLayout, ProcuradorCertificate, RevenueSummary,
+    NfeNumberingParams, NfeType, PdfLayout, ProcuradorCertificate, RevenueOrigin, RevenueSummary,
 };
 use crate::types::schedule::ScheduleRun;
 use crate::types::service_favorite::ServiceFavorite;
@@ -33,6 +33,23 @@ impl<'c> Companies<'c> {
     ) -> Result<RevenueSummary, ArquivixError> {
         let mut query = Vec::new();
         push_query(&mut query, "year", year.map(|y| y.to_string()));
+        let spec =
+            RequestSpec::get(&format!("/companies/{}/revenue-summary", encode(id))).query(query);
+        self.transport.request_json(&spec).await
+    }
+
+    /// Revenue summary of one origin (`GET /companies/:id/revenue-summary`):
+    /// `origem` filters `faturado_ano`, `por_mes` and the tops; the limit
+    /// fields always add both origins.
+    pub async fn revenue_summary_by_origin(
+        &self,
+        id: &str,
+        year: Option<i32>,
+        origem: Option<RevenueOrigin>,
+    ) -> Result<RevenueSummary, ArquivixError> {
+        let mut query = Vec::new();
+        push_query(&mut query, "year", year.map(|y| y.to_string()));
+        push_query(&mut query, "origem", origem.map(|o| o.as_str().to_owned()));
         let spec =
             RequestSpec::get(&format!("/companies/{}/revenue-summary", encode(id))).query(query);
         self.transport.request_json(&spec).await

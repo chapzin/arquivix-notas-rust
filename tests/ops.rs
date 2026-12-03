@@ -538,6 +538,10 @@ async fn invoices_overview_and_review() {
         .unwrap();
     assert_eq!(o.counts.authorized, 3);
     assert_eq!(o.recent_invoices.len(), 1);
+    assert!(matches!(
+        o.recent_invoices[0],
+        OverviewRecentInvoice::Nfse(_)
+    ));
     assert_eq!(query(&sent(&server).await.0)["period"], "7d");
 
     let (server, arquivix) = setup(
@@ -1549,5 +1553,5 @@ async fn user_agent_carries_the_sdk_version() {
     arquivix.fiscal_portal().status().await.unwrap();
     let ua = header(&sent(&server).await.0, "user-agent").unwrap();
     assert_eq!(ua, format!("arquivix-notas-rust/{}", VERSION));
-    assert_eq!(VERSION, "0.5.0");
+    assert_eq!(VERSION, "0.6.0");
 }

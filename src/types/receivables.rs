@@ -108,3 +108,42 @@ pub struct Pendency {
     /// What to do.
     pub sugestao: String,
 }
+
+/// Payment reminder of a company: the customer of each NFS-e gets at most two
+/// e-mails with the Pix of the note while it is unpaid. Off by default.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PaymentReminder {
+    /// The customers of the company get a payment reminder.
+    pub enabled: bool,
+    /// Days after the issue for the first reminder (1 to 30); the second one
+    /// comes the same number of days after the first.
+    pub days_after_issue: u32,
+    /// Most reminders one NFS-e gets (2).
+    pub max_reminders: u32,
+    /// Where the customer's reply goes; `None` uses the e-mail of the account owner.
+    #[serde(default)]
+    pub reply_to: Option<String>,
+    /// When it was turned on; only notes issued from then on get reminders.
+    #[serde(default)]
+    pub enabled_at: Option<String>,
+    /// Last change (RFC 3339).
+    #[serde(default)]
+    pub updated_at: Option<String>,
+}
+
+/// Body of `companies().set_payment_reminder`. Fields left as `None` are not
+/// sent; `reply_to: Some(None)` clears the reply address.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SetPaymentReminderParams {
+    /// Turn the reminder on or off.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub enabled: Option<bool>,
+    /// Days after the issue for the first reminder (1 to 30, default 3).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub days_after_issue: Option<u32>,
+    /// Where the customer's reply goes; `Some(None)` uses the owner's e-mail.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reply_to: Option<Option<String>>,
+}

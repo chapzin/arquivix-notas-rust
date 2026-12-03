@@ -10,7 +10,7 @@ use crate::types::invoice::{
     DownloadFormat, Invoice, InvoiceBatchItem, InvoiceBatchSummary, InvoiceCalculation,
     InvoiceCancelParams, InvoiceCreateParams, InvoiceCreated, InvoiceDownloadUrl,
     InvoiceEmailResult, InvoiceEvent, InvoiceListParams, InvoiceOverview, InvoiceReviewParams,
-    InvoiceReviewResult, InvoiceSubstituteParams, OverviewPeriod,
+    InvoiceReviewResult, InvoiceSubstituteParams, OverviewParams, OverviewPeriod,
 };
 
 /// Invoices resource, obtained via [`Arquivix::invoices()`](crate::Arquivix::invoices).
@@ -68,6 +68,27 @@ impl<'c> Invoices<'c> {
     ) -> Result<InvoiceOverview, ArquivixError> {
         let mut query = Vec::new();
         push_query(&mut query, "period", period.map(|p| p.as_str().to_owned()));
+        let spec = RequestSpec::get("/invoices/overview").query(query);
+        self.transport.request_json(&spec).await
+    }
+
+    /// Invoice overview with every filter (`GET /invoices/overview`):
+    /// `source` also counts the NFS-e imported from the national portal.
+    pub async fn overview_with(
+        &self,
+        params: &OverviewParams,
+    ) -> Result<InvoiceOverview, ArquivixError> {
+        let mut query = Vec::new();
+        push_query(
+            &mut query,
+            "period",
+            params.period.map(|p| p.as_str().to_owned()),
+        );
+        push_query(
+            &mut query,
+            "source",
+            params.source.map(|s| s.as_str().to_owned()),
+        );
         let spec = RequestSpec::get("/invoices/overview").query(query);
         self.transport.request_json(&spec).await
     }

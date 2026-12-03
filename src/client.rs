@@ -12,6 +12,7 @@ use crate::resources::credits::Credits;
 use crate::resources::cte::{Cte, ServiceCodes};
 use crate::resources::customers::{Cnpj, Customers};
 use crate::resources::dps_sequence::DpsSequenceResource;
+use crate::resources::external_invoices::ExternalInvoices;
 use crate::resources::fiscal_portal::FiscalPortal;
 use crate::resources::fiscal_profiles::{FiscalProfiles, ServiceTaxProfiles};
 use crate::resources::health::Health;
@@ -20,6 +21,7 @@ use crate::resources::integrations::{IntegrationConnections, IntegrationOperatio
 use crate::resources::invoice_package::InvoicePackage;
 use crate::resources::invoices::Invoices;
 use crate::resources::plans::Plans;
+use crate::resources::push::{Devices, NotificationPreferencesResource};
 use crate::resources::receivables::EmailPreferencesResource;
 use crate::resources::schedules::Schedules;
 use crate::resources::service_favorites::ServiceFavorites;
@@ -195,6 +197,21 @@ impl Arquivix {
     /// E-mail preferences of the account (DAS-MEI reminder).
     pub fn email_preferences(&self) -> EmailPreferencesResource<'_> {
         EmailPreferencesResource::new(&self.transport)
+    }
+
+    /// NFS-e imported read only from the national portal.
+    pub fn external_invoices(&self) -> ExternalInvoices<'_> {
+        ExternalInvoices::new(&self.transport)
+    }
+
+    /// Push devices of the signed-in person (needs a person's session, not an API key).
+    pub fn devices(&self) -> Devices<'_> {
+        Devices::new(&self.transport)
+    }
+
+    /// Push preferences of the signed-in person (needs a person's session, not an API key).
+    pub fn notification_preferences(&self) -> NotificationPreferencesResource<'_> {
+        NotificationPreferencesResource::new(&self.transport)
     }
 
     /// Health checks (no API key required).

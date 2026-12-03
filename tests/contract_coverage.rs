@@ -676,6 +676,49 @@ const IMPLEMENTED: &[(&str, &str, &str, &str)] = &[
         "/invoices/validate",
         "invoices.validate",
     ),
+    (
+        "companies_getPaymentReminder",
+        "GET",
+        "/companies/{id}/payment-reminder",
+        "companies.get_payment_reminder",
+    ),
+    (
+        "companies_setPaymentReminder",
+        "PUT",
+        "/companies/{id}/payment-reminder",
+        "companies.set_payment_reminder",
+    ),
+    ("devices_register", "POST", "/devices", "devices.register"),
+    (
+        "devices_delete",
+        "DELETE",
+        "/devices/{id}",
+        "devices.delete",
+    ),
+    (
+        "notificationPreferences_get",
+        "GET",
+        "/notification-preferences",
+        "notification_preferences.get",
+    ),
+    (
+        "notificationPreferences_update",
+        "PUT",
+        "/notification-preferences",
+        "notification_preferences.update",
+    ),
+    (
+        "externalInvoices_list",
+        "GET",
+        "/external-invoices",
+        "external_invoices.list",
+    ),
+    (
+        "externalInvoices_get",
+        "GET",
+        "/external-invoices/{id}",
+        "external_invoices.get",
+    ),
 ];
 
 fn spec() -> Value {
@@ -698,9 +741,9 @@ fn spec_operations() -> Vec<(String, String, String)> {
 }
 
 #[test]
-fn spec_is_contract_0_5_0_with_138_operations() {
-    assert_eq!(spec()["info"]["version"], "0.5.0");
-    assert_eq!(spec_operations().len(), 138);
+fn spec_is_contract_0_6_0_with_146_operations() {
+    assert_eq!(spec()["info"]["version"], "0.6.0");
+    assert_eq!(spec_operations().len(), 146);
 }
 
 #[test]

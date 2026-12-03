@@ -52,9 +52,10 @@ pub use resources::credits::CreditPlanListParams;
 pub use resources::webhooks::WebhookListParams;
 pub use resources::{
     AccountantPackage, Billing, Certificates, Cnpj, Companies, Credits, Cte, Customers, Deliveries,
-    DpsSequenceResource, EmailPreferencesResource, FiscalPortal, FiscalProfiles, Health, Imports,
-    IntegrationConnections, IntegrationOperations, Integrations, InvoicePackage, Invoices, Plans,
-    Schedules, ServiceCodes, ServiceFavorites, ServiceTaxProfiles, Webhooks,
+    Devices, DpsSequenceResource, EmailPreferencesResource, ExternalInvoices, FiscalPortal,
+    FiscalProfiles, Health, Imports, IntegrationConnections, IntegrationOperations, Integrations,
+    InvoicePackage, Invoices, NotificationPreferencesResource, Plans, Schedules, ServiceCodes,
+    ServiceFavorites, ServiceTaxProfiles, Webhooks,
 };
 pub use transport::{DownloadedFile, Paginator};
 pub use types::*;

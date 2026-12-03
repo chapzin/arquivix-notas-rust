@@ -44,8 +44,14 @@ pub struct RevenueSummary {
     /// Tax regime of the company, when known.
     #[serde(default)]
     pub regime: Option<String>,
-    /// Authorized NFS-e of the year by competence date, in reais.
+    /// Origin asked: `todas`, `arquivix` or `externa` (absent before 0.6.0).
+    #[serde(default)]
+    pub origem: Option<String>,
+    /// Authorized NFS-e of the year by competence date, of the origin asked, in reais.
     pub faturado_ano: f64,
+    /// Year total of each origin, whatever `origem` is (absent before 0.6.0).
+    #[serde(default)]
+    pub faturado_por_origem: Option<RevenueByOrigin>,
     /// The twelve months, January first, in reais.
     pub por_mes: Vec<f64>,
     /// Limit of the regime for the year, in reais; `None` without a limit.
@@ -80,6 +86,38 @@ pub struct RevenueSummary {
     /// Services with the largest totals.
     #[serde(default)]
     pub top_servicos: Vec<RevenueTopService>,
+}
+
+/// Origin of the NFS-e counted by a revenue summary.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum RevenueOrigin {
+    /// Both origins (default).
+    Todas,
+    /// NFS-e issued in Arquivix Notas.
+    Arquivix,
+    /// NFS-e the company issued elsewhere, imported from the national portal.
+    Externa,
+}
+
+impl RevenueOrigin {
+    /// The exact string the API expects on the wire.
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            RevenueOrigin::Todas => "todas",
+            RevenueOrigin::Arquivix => "arquivix",
+            RevenueOrigin::Externa => "externa",
+        }
+    }
+}
+
+/// Year total of each origin in [`RevenueSummary::faturado_por_origem`].
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct RevenueByOrigin {
+    /// NFS-e issued in Arquivix Notas, in reais.
+    pub arquivix: f64,
+    /// NFS-e imported from the national portal, in reais.
+    pub externa: f64,
 }
 
 /// A customer in [`RevenueSummary::top_clientes`].
