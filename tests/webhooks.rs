@@ -53,7 +53,8 @@ fn rejects_malformed_headers() {
 
 #[test]
 fn webhook_events_list_is_complete() {
-    assert_eq!(WEBHOOK_EVENTS.len(), 12);
+    assert_eq!(WEBHOOK_EVENTS.len(), 50);
+    assert_eq!(WEBHOOK_EVENTS[49], "cte.document.corrected");
     assert!(WEBHOOK_EVENTS.contains(&"nfse.invoice.fiscal_discrepancy"));
     assert!(!WEBHOOK_EVENTS.contains(&"webhook.test"));
     assert!(WEBHOOK_EVENTS.contains(&"nfse.invoice.authorized"));

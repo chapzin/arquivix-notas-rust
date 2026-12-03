@@ -1,9 +1,28 @@
 # Changelog
 
-## Unreleased
+## 0.4.0
+
+Aligns the SDK with API contract 0.4.0 (129 operations, 50 webhook events). NF-e, NFC-e and CT-e work in homologação (test) only for now; NFS-e is in production.
+
+### Breaking
+
+- `InvoiceListParams` gained `r#type` and `origin`, `ScheduleListParams` gained `r#type`, and `WebhookDeliveryListParams` gained `invoice_id`, `document_id`, `event_type` and `status`: struct literals need the new fields (or `..Default::default()`).
+- `WEBHOOK_EVENTS` has 50 events (NF-e, NFC-e, CT-e, inutilization and contingency events).
+
+### Added
+
+- `companies().revenue_summary(id, year)`: revenue of the year against the MEI or Simples Nacional limit (`RevenueSummary`).
+- `companies().get_nfe_settings` / `update_nfe_settings`, `certificates().procurador`, `dps_sequence().check` / `confirm`.
+- NF-e and NFC-e on `invoices()`: `create_nfe`, `validate`, `get_by_external_id`, `resubmit`, `correct`, `discard`, `sync`, `event_xml`, `pdf_with_layout`, `numbering`, `number_gaps`, `create_inutilization`, `list_inutilizations`, `iterate_inutilizations`, `inutilization_xml`.
+- `cte()`: the 13 CT-e operations (`readiness`, `create`, `list`, `iterate`, `get`, `resubmit`, `cancel`, `correct`, `discard`, `sync`, `list_events`, `event_xml`, `pdf`, `xml`).
+- `integration_operations()`: `list_pending`, `get`, `ignore`, `resolve`.
+- `service_favorites().list_kind`, `schedules().list_runs_of_type`.
+- `service_codes().suggest` (preview): follows `GET /service-codes/suggest`, not in the published contract yet; until it is, the API may answer `404`.
+- The large NF-e, NFC-e and CT-e documents travel as `Document` (`serde_json::Value`).
 
 ### Docs
 
+- README.pt-BR.md; the README quickstart uses `Arquivix::builder()`.
 - README: "AI agents (MCP)" section with the one-line connection for Claude Code and Cursor, a sample prompt and the link to the prompt recipes.
 
 ## 0.3.0
@@ -12,7 +31,7 @@ Aligns the SDK with API contract 0.3.0 (94 operations).
 
 ### Breaking
 
-- Plan slugs are now `free`, `solo`, `equipe`, `empresa`, `escala` (and `self-hosted`); `developer`, `growth`, `scale` and `volume` are gone. Slugs are open strings.
+- Plan slugs are now `free`, `solo`, `equipe`, `empresa`, `escala`; `developer`, `growth`, `scale` and `volume` are gone. Slugs are open strings.
 - `invoices().create` returns `InvoiceCreated` (an invoice, or a `Schedule` for `SCHEDULE` and `RECURRING`); use `.into_invoice()` / `.into_schedule()`.
 - `CreditBalance`: removed `tenant_id`, `overage_units` and `overage_amount_cents`; added `plan_remaining` and `avulso_balance`; `balance` and `hard_limit` are `i64` (`balance` includes the loose notes).
 - `BillingUsage`: removed `overage_units` and `overage_amount_cents`; added `avulso_balance`; `hard_limit` is `i64`. `BillingSubscription` gained `stripe_portal_available`, `stripe_subscription` and `pix_subscription`. The 404 of a workspace without a plan has code `NO_PLAN_ASSIGNED`.

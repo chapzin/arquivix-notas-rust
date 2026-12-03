@@ -118,7 +118,10 @@ impl<'c> Invoices<'c> {
     }
 
     /// List invoices (`GET /invoices`).
-    pub async fn list(&self, params: &InvoiceListParams) -> Result<Paginated<Invoice>, ArquivixError> {
+    pub async fn list(
+        &self,
+        params: &InvoiceListParams,
+    ) -> Result<Paginated<Invoice>, ArquivixError> {
         self.transport
             .list_page("/invoices", &list_query(params), Unwrap::None)
             .await
@@ -254,6 +257,8 @@ fn list_query(params: &InvoiceListParams) -> Vec<(String, String)> {
     push_query(&mut query, "to", params.to.clone());
     push_query(&mut query, "externalId", params.external_id.clone());
     push_query(&mut query, "customerTaxId", params.customer_tax_id.clone());
+    push_query(&mut query, "type", params.r#type.clone());
+    push_query(&mut query, "origin", params.origin.clone());
     push_query(&mut query, "limit", params.limit.map(|l| l.to_string()));
     push_query(&mut query, "cursor", params.cursor.clone());
     query

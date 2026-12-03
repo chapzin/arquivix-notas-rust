@@ -43,7 +43,11 @@ impl<'c> ServiceFavorites<'c> {
 
     /// Remove a favorite service
     /// (`DELETE /companies/:company_id/service-favorites/:favorite_id`).
-    pub async fn remove(&self, company_id: &str, favorite_id: &str) -> Result<Deleted, ArquivixError> {
+    pub async fn remove(
+        &self,
+        company_id: &str,
+        favorite_id: &str,
+    ) -> Result<Deleted, ArquivixError> {
         let spec = RequestSpec::delete(&format!(
             "/companies/{}/service-favorites/{}",
             encode(company_id),

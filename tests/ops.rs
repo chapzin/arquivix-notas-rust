@@ -376,7 +376,11 @@ async fn accountant_package_get_update_send_list() {
         json!({ "data": { "email": null, "lastSentMonth": null, "testEmailSent": false } }),
     )
     .await;
-    let u = arquivix.accountant_package().update(UUID, None).await.unwrap();
+    let u = arquivix
+        .accountant_package()
+        .update(UUID, None)
+        .await
+        .unwrap();
     assert!(!u.test_email_sent);
     let (_, body) = sent(&server).await;
     assert_eq!(body, json!({ "accountantEmail": null }));
@@ -406,7 +410,12 @@ async fn accountant_package_get_update_send_list() {
     )
     .await;
     assert_eq!(
-        arquivix.accountant_package().list_sends(UUID).await.unwrap()[0].invoice_count,
+        arquivix
+            .accountant_package()
+            .list_sends(UUID)
+            .await
+            .unwrap()[0]
+            .invoice_count,
         3
     );
 }
@@ -557,7 +566,8 @@ async fn invoices_overview_and_review() {
 
 #[tokio::test]
 async fn invoices_create_schedule_answers_a_schedule() {
-    let (server, arquivix) = setup("POST", "/v1/invoices", 202, json!({ "data": schedule() })).await;
+    let (server, arquivix) =
+        setup("POST", "/v1/invoices", 202, json!({ "data": schedule() })).await;
     let params = InvoiceCreateParams {
         company_id: Some(UUID2.into()),
         amount: 10.0,
@@ -590,7 +600,11 @@ async fn invoices_create_schedule_answers_a_schedule() {
         }),
         ..Default::default()
     };
-    let created = arquivix.invoices().create(&params, Some("k1")).await.unwrap();
+    let created = arquivix
+        .invoices()
+        .create(&params, Some("k1"))
+        .await
+        .unwrap();
     let sch = created.schedule().expect("a schedule");
     assert_eq!(sch.kind, ScheduleKind::Recurring);
     assert_eq!(sch.frequency, Some(Frequency::Monthly));
@@ -655,7 +669,11 @@ async fn invoices_send_email_without_destination_sends_no_body() {
         json!({ "data": { "emailId": "e1", "status": "queued" } }),
     )
     .await;
-    arquivix.invoices().send_email(UUID, None, None).await.unwrap();
+    arquivix
+        .invoices()
+        .send_email(UUID, None, None)
+        .await
+        .unwrap();
     assert!(sent(&server).await.0.body.is_empty());
 }
 
@@ -756,6 +774,7 @@ async fn schedules_list_filters_and_paginates() {
         .list(&ScheduleListParams {
             status: Some(ScheduleStatus::Paused),
             company_id: Some(UUID2.into()),
+            r#type: None,
             limit: Some(10),
             cursor: None,
         })
@@ -879,7 +898,8 @@ async fn imports_start_sends_multipart() {
 
 #[tokio::test]
 async fn imports_list_get_emit_discard() {
-    let (server, arquivix) = setup("GET", "/v1/imports", 200, json!({ "data": [import_job()] })).await;
+    let (server, arquivix) =
+        setup("GET", "/v1/imports", 200, json!({ "data": [import_job()] })).await;
     let list = arquivix.imports().list(Some(5)).await.unwrap();
     assert_eq!(list[0].counters.valid, 2);
     assert_eq!(query(&sent(&server).await.0)["limit"], "5");
@@ -1027,7 +1047,11 @@ async fn fiscal_profiles_list_upsert_approve() {
     let mut params = FiscalProfileUpsertParams::new(FiscalTaxRegime::Mei);
     params.confirm = Some(true);
     params.special_tax_regime = Some(None);
-    arquivix.fiscal_profiles().upsert(UUID, &params).await.unwrap();
+    arquivix
+        .fiscal_profiles()
+        .upsert(UUID, &params)
+        .await
+        .unwrap();
     assert_eq!(
         sent(&server).await.1,
         json!({ "taxRegime": "MEI", "confirm": true, "specialTaxRegime": null })
@@ -1238,7 +1262,12 @@ async fn integration_connection_actions() {
     let p = format!("/v1/integrations/connections/{UUID}");
     let (_s, arquivix) = setup("GET", &p, 200, json!({ "data": connection() })).await;
     assert_eq!(
-        arquivix.integration_connections().get(UUID).await.unwrap().id,
+        arquivix
+            .integration_connections()
+            .get(UUID)
+            .await
+            .unwrap()
+            .id,
         UUID
     );
 
@@ -1302,7 +1331,8 @@ async fn integration_rules_events_operations() {
             .cancel_on_refund
     );
 
-    let (server, arquivix) = setup("PUT", &format!("{p}/rules"), 200, json!({ "data": [rule] })).await;
+    let (server, arquivix) =
+        setup("PUT", &format!("{p}/rules"), 200, json!({ "data": [rule] })).await;
     arquivix
         .integration_connections()
         .replace_rules(
@@ -1450,7 +1480,8 @@ async fn no_plan_assigned_is_an_error_code() {
 
 #[tokio::test]
 async fn webhook_changes_environment_and_test_result() {
-    let (server, arquivix) = setup("GET", "/v1/webhooks/deliveries", 200, page(json!([]), None)).await;
+    let (server, arquivix) =
+        setup("GET", "/v1/webhooks/deliveries", 200, page(json!([]), None)).await;
     arquivix
         .webhooks()
         .deliveries()
@@ -1518,5 +1549,5 @@ async fn user_agent_carries_the_sdk_version() {
     arquivix.fiscal_portal().status().await.unwrap();
     let ua = header(&sent(&server).await.0, "user-agent").unwrap();
     assert_eq!(ua, format!("arquivix-notas-rust/{}", VERSION));
-    assert_eq!(VERSION, "0.3.0");
+    assert_eq!(VERSION, "0.4.0");
 }

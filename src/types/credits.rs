@@ -36,8 +36,8 @@ pub struct PurchasePreview {
 pub struct CreditPlan {
     /// Unique id.
     pub id: String,
-    /// Plan slug: `free`, `solo`, `equipe`, `empresa` or `escala` (plus
-    /// `self-hosted` on a self-hosted instance). Treat it as an open string.
+    /// Plan slug: `free`, `solo`, `equipe`, `empresa` or `escala`.
+    /// Treat it as an open string.
     pub slug: String,
     /// Display name.
     pub name: String,

@@ -29,7 +29,10 @@ impl<'c> Webhooks<'c> {
     }
 
     /// List webhooks (`GET /webhooks`).
-    pub async fn list(&self, params: WebhookListParams) -> Result<Paginated<Webhook>, ArquivixError> {
+    pub async fn list(
+        &self,
+        params: WebhookListParams,
+    ) -> Result<Paginated<Webhook>, ArquivixError> {
         let mut query = Vec::new();
         push_query(&mut query, "limit", params.limit.map(|l| l.to_string()));
         push_query(&mut query, "cursor", params.cursor);
@@ -120,7 +123,10 @@ impl<'c> Deliveries<'c> {
     }
 
     /// Retry a delivery (`POST /webhooks/deliveries/:id/retry`).
-    pub async fn retry(&self, delivery_id: &str) -> Result<WebhookDeliveryRetryResult, ArquivixError> {
+    pub async fn retry(
+        &self,
+        delivery_id: &str,
+    ) -> Result<WebhookDeliveryRetryResult, ArquivixError> {
         let spec = RequestSpec::post(&format!(
             "/webhooks/deliveries/{}/retry",
             encode(delivery_id)
@@ -137,6 +143,10 @@ fn list_query(params: &WebhookDeliveryListParams) -> Vec<(String, String)> {
         "environment",
         params.environment.map(|e| e.as_str().to_owned()),
     );
+    push_query(&mut query, "invoice_id", params.invoice_id.clone());
+    push_query(&mut query, "document_id", params.document_id.clone());
+    push_query(&mut query, "event_type", params.event_type.clone());
+    push_query(&mut query, "status", params.status.clone());
     push_query(&mut query, "limit", params.limit.map(|l| l.to_string()));
     push_query(&mut query, "cursor", params.cursor.clone());
     query

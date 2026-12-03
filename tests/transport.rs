@@ -3,7 +3,7 @@
 //! All against a local wiremock server — no network, no credentials.
 
 use arquivix_notas::{
-    Company, CompanyCreateParams, Arquivix, ArquivixError, Invoice, InvoiceCreateParams,
+    Arquivix, ArquivixError, Company, CompanyCreateParams, Invoice, InvoiceCreateParams,
     InvoiceCustomerInput, InvoiceListParams, InvoiceServiceInput, InvoiceStatus, TaxRegime,
 };
 use serde_json::json;
@@ -126,7 +126,11 @@ async fn sends_api_key_header_and_v1_prefix() {
         .await;
 
     let arquivix = client_for(&server);
-    arquivix.companies().get("c_1").await.expect("authorized get");
+    arquivix
+        .companies()
+        .get("c_1")
+        .await
+        .expect("authorized get");
 }
 
 #[tokio::test]
@@ -308,7 +312,11 @@ async fn invalid_json_success_body_is_error_not_panic() {
         .await;
 
     let arquivix = client_for(&server);
-    let err = arquivix.credits().balance().await.expect_err("invalid json");
+    let err = arquivix
+        .credits()
+        .balance()
+        .await
+        .expect_err("invalid json");
     match &err {
         ArquivixError::Api { code, .. } => assert_eq!(code, "invalid_response"),
         other => panic!("expected Api error, got {other:?}"),
@@ -466,6 +474,8 @@ async fn invoice_list_query_params_pass_through() {
             to: None,
             external_id: None,
             customer_tax_id: None,
+            r#type: None,
+            origin: None,
             limit: Some(3),
             cursor: None,
         })
@@ -476,7 +486,8 @@ async fn invoice_list_query_params_pass_through() {
 
 #[tokio::test]
 async fn http_public_base_url_is_rejected_by_default() {
-    let err = Arquivix::new("arquivix_test_x", "http://api.example.com").expect_err("http rejected");
+    let err =
+        Arquivix::new("arquivix_test_x", "http://api.example.com").expect_err("http rejected");
     assert!(matches!(err, ArquivixError::InvalidUrl(_)));
 }
 

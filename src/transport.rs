@@ -120,10 +120,9 @@ impl RequestSpec {
     }
 
     pub(crate) fn json<T: serde::Serialize>(mut self, value: &T) -> Result<Self, ArquivixError> {
-        self.json =
-            Some(serde_json::to_value(value).map_err(|e| {
-                ArquivixError::Config(format!("failed to serialize request body: {e}"))
-            })?);
+        self.json = Some(serde_json::to_value(value).map_err(|e| {
+            ArquivixError::Config(format!("failed to serialize request body: {e}"))
+        })?);
         Ok(self)
     }
 

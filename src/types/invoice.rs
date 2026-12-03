@@ -703,6 +703,12 @@ pub struct InvoiceListParams {
     /// Only invoices of this customer (CPF or CNPJ, digits).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub customer_tax_id: Option<String>,
+    /// Document type: `nfse` (default), `nfe`, `nfce` or `all`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub r#type: Option<String>,
+    /// Only invoices of this origin: `dashboard`, `api`, `integration`, `schedule` or `import`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub origin: Option<String>,
     /// Page size (1–1000, default 50).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub limit: Option<u16>,

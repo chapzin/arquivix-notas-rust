@@ -9,6 +9,7 @@ use crate::resources::billing::Billing;
 use crate::resources::certificates::Certificates;
 use crate::resources::companies::Companies;
 use crate::resources::credits::Credits;
+use crate::resources::cte::{Cte, ServiceCodes};
 use crate::resources::customers::{Cnpj, Customers};
 use crate::resources::dps_sequence::DpsSequenceResource;
 use crate::resources::fiscal_portal::FiscalPortal;
@@ -180,6 +181,17 @@ impl Arquivix {
         FiscalPortal::new(&self.transport)
     }
 
+    /// CT-e (road freight, model 57), in homologação (test) only for now.
+    pub fn cte(&self) -> Cte<'_> {
+        Cte::new(&self.transport)
+    }
+
+    /// Service code suggestion (preview: the route is not in the published
+    /// contract yet).
+    pub fn service_codes(&self) -> ServiceCodes<'_> {
+        ServiceCodes::new(&self.transport)
+    }
+
     /// Health checks (no API key required).
     pub fn health(&self) -> Health<'_> {
         Health::new(&self.transport)
@@ -207,7 +219,7 @@ impl ArquivixBuilder {
         self
     }
 
-    /// Set the base URL (self-hosted installs).
+    /// Set the base URL.
     pub fn base_url(mut self, base_url: impl Into<String>) -> Self {
         self.base_url = Some(base_url.into());
         self

@@ -8,8 +8,8 @@ use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub struct BillingPlanInfo {
-    /// Plan slug: `free`, `solo`, `equipe`, `empresa` or `escala` (plus
-    /// `self-hosted`). Treat it as an open string.
+    /// Plan slug: `free`, `solo`, `equipe`, `empresa` or `escala`.
+    /// Treat it as an open string.
     pub slug: String,
     /// Plan display name.
     pub name: String,

@@ -108,6 +108,7 @@ fn list_query(params: &ScheduleListParams) -> Vec<(String, String)> {
         params.status.map(|s| s.as_str().to_owned()),
     );
     push_query(&mut query, "companyId", params.company_id.clone());
+    push_query(&mut query, "type", params.r#type.clone());
     push_query(&mut query, "limit", params.limit.map(|l| l.to_string()));
     push_query(&mut query, "cursor", params.cursor.clone());
     query

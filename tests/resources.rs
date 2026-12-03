@@ -2,7 +2,7 @@
 //! webhooks, credits, billing (snake_case wire format), and health (unwrap none).
 
 use arquivix_notas::{
-    CertificateUploadParams, Arquivix, Environment, WebhookCreateParams, WebhookDeliveryListParams,
+    Arquivix, CertificateUploadParams, Environment, WebhookCreateParams, WebhookDeliveryListParams,
     WEBHOOK_EVENTS,
 };
 use serde_json::json;

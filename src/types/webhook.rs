@@ -7,7 +7,7 @@ use crate::types::common::Environment;
 
 /// Every event a webhook can subscribe to. `webhook.test` is only sent by
 /// `webhooks().test()` and cannot be subscribed.
-pub const WEBHOOK_EVENTS: [&str; 12] = [
+pub const WEBHOOK_EVENTS: [&str; 50] = [
     "nfse.invoice.authorized",
     "nfse.invoice.rejected",
     "nfse.invoice.failed",
@@ -20,6 +20,44 @@ pub const WEBHOOK_EVENTS: [&str; 12] = [
     "nfse.invoice.cancelled",
     "nfse.invoice.cancellation_rejected",
     "nfse.invoice.taker_rejected",
+    "nfe.document.authorized",
+    "nfe.document.rejected",
+    "nfe.document.denied",
+    "nfe.document.failed",
+    "nfe.document.reconciliation_required",
+    "nfe.document.manual_review",
+    "nfe.document.documents_ready",
+    "nfe.document.email_sent",
+    "nfe.document.email_failed",
+    "nfe.document.cancelled",
+    "nfe.document.cancellation_rejected",
+    "nfe.document.corrected",
+    "nfe.inutilization.completed",
+    "nfe.inutilization.rejected",
+    "nfce.document.authorized",
+    "nfce.document.rejected",
+    "nfce.document.denied",
+    "nfce.document.failed",
+    "nfce.document.reconciliation_required",
+    "nfce.document.manual_review",
+    "nfce.document.documents_ready",
+    "nfce.document.email_sent",
+    "nfce.document.email_failed",
+    "nfce.document.cancelled",
+    "nfce.document.cancellation_rejected",
+    "nfce.inutilization.completed",
+    "nfce.inutilization.rejected",
+    "nfce.contingency.deadline_near",
+    "nfe.contingency.entered",
+    "nfe.contingency.exited",
+    "cte.document.authorized",
+    "cte.document.rejected",
+    "cte.document.denied",
+    "cte.document.reconciliation_required",
+    "cte.document.manual_review",
+    "cte.document.cancelled",
+    "cte.document.cancellation_rejected",
+    "cte.document.corrected",
 ];
 
 /// A registered webhook endpoint.
@@ -151,6 +189,18 @@ pub struct WebhookDeliveryListParams {
     /// Only deliveries in this environment.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub environment: Option<Environment>,
+    /// Only deliveries of this NFS-e.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub invoice_id: Option<String>,
+    /// Only deliveries of this NF-e, NFC-e or CT-e.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub document_id: Option<String>,
+    /// Only deliveries of this event type.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub event_type: Option<String>,
+    /// Only deliveries in this state: `pending`, `sent`, `delayed`, `failed` or `manual_retry`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub status: Option<String>,
     /// Page size (1–1000, default 50).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub limit: Option<u16>,

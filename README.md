@@ -2,19 +2,21 @@
 
 **The Rust SDK for the [Arquivix](https://notas.arquivix.com) NFS-e API.** Register companies, calculate taxes, issue Brazilian service invoices (NFS-e), follow them by webhook and download the PDF and XML, from Rust 1.75+.
 
+Status: NFS-e is in production. NF-e, NFC-e and CT-e work in homologação (test) only for now; production comes soon. Regimes: MEI and Simples Nacional. Em português: [README.pt-BR.md](README.pt-BR.md).
+
 - **Async** on `tokio` + `reqwest` with `rustls` (no OpenSSL).
 - **`Result`-based errors.** API, network and timeout failures are `Err(ArquivixError::…)` values carrying the server's stable `code`, the HTTP `status`, the `request_id` and the field-level `details`. Nothing panics.
 - **Pagination built in.** Every list returns `Paginated<T>` (`{ data, pagination }`), and `.iterate(params)` streams every page.
 - **Safe retries.** Issuing an invoice and sending an email accept an idempotency key.
 - **Webhook signature check** in constant time.
 
-Full API reference: <https://notas.arquivix.com/en/docs>. Machine-readable contract (OpenAPI 0.3.0): <https://notas.arquivix.com/openapi.json>; a copy is vendored in `spec/openapi.json`.
+Full API reference: <https://notas.arquivix.com/en/docs>. Machine-readable contract (OpenAPI 0.4.0): <https://notas.arquivix.com/openapi.json>; a copy is vendored in `spec/openapi.json`.
 
 ## Install
 
 ```toml
 [dependencies]
-arquivix-notas = "0.3"
+arquivix-notas = "0.4"
 tokio = { version = "1", features = ["full"] }
 ```
 
@@ -23,11 +25,11 @@ tokio = { version = "1", features = ["full"] }
 Start with a `arquivix_test_...` key: invoices issued with it have no fiscal value.
 
 ```rust
-use arquivix_notas::Arquivix Notas;
+use arquivix_notas::Arquivix;
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let arquivix = Arquivix Notas::builder()
+    let arquivix = Arquivix::builder()
         .api_key("arquivix_test_...") // or set ARQUIVIX_API_KEY
         // .base_url("https://api-notas.arquivix.com") // default; also read from ARQUIVIX_BASE_URL
         .build()?;
@@ -229,6 +231,36 @@ match invoice.status {
 
 Invoices in `retry_pending`, `reconciliation_required` or `manual_review` fail with `ArquivixError::Api` status `409` and code `ERROR_INVOICE_NOT_CANCELLABLE`. An invalid description fails with `422`. The `nfse.invoice.cancelled` and `nfse.invoice.cancellation_rejected` webhooks report the outcome. Cancelling an authorized NFS-e does not refund the credit.
 
+### Revenue of the year against the MEI limit
+
+```rust
+let summary = arquivix.companies().revenue_summary(&company_id, Some(2026)).await?;
+// summary.faturado_ano, summary.limite_vigente, summary.percentual_usado,
+// summary.faixa ("ok" | "atencao" | "passou" | None), summary.por_mes (12 months)
+```
+
+Sums the authorized NFS-e of the year by competence date. Without a year, the current one.
+
+### NF-e, NFC-e and CT-e (homologação)
+
+Available in the test environment only for now (a live key answers `NFE_PRODUCTION_DISABLED`). The NF-e, NFC-e and CT-e documents travel as `Document` (`serde_json::Value`) shaped like the schemas of `spec/openapi.json`.
+
+```rust
+arquivix.companies().get_nfe_settings(&company_id, Some("sefaz")).await?;
+let check = arquivix.invoices().validate(&nfe_body, false).await?; // simulation, nothing is issued
+let accepted = arquivix.invoices().create_nfe(&nfe_body, Some("order-1")).await?;
+let ready = arquivix.cte().readiness(&company_id).await?;
+```
+
+### Suggest a service code (preview)
+
+`service_codes().suggest` follows `GET /service-codes/suggest`, which is not in the published contract yet; until it is, the API may answer `404`.
+
+```rust
+let s = arquivix.service_codes().suggest("criação de sites", Some(&company_id)).await?;
+// s.candidatos[0].c_trib_nac, .descricao, .confianca; s.aviso_mei for a MEI company
+```
+
 ### Error handling
 
 ```rust
@@ -299,20 +331,22 @@ Em português: conecte o Claude Code ou o Cursor com o comando acima e peça a n
 
 ## Resources
 
-All 94 operations of the contract are covered (`tests/contract_coverage.rs` checks them against `spec/openapi.json`).
+All 129 operations of the contract are covered (`tests/contract_coverage.rs` checks them against `spec/openapi.json`).
 
 | Namespace | Operations |
 |---|---|
-| `arquivix.companies()` | `create`, `list`, `iterate`, `get`, `update`, `remove` |
-| `arquivix.certificates()` | `upload`, `list`, `remove` |
-| `arquivix.invoices()` | `create`, `create_batch`, `calculate`, `list`, `iterate`, `get`, `events`, `pdf`, `xml`, `download_url`, `send_email`, `cancel`, `substitute`, `overview`, `review` |
-| `arquivix.schedules()` | `list`, `iterate`, `get`, `update`, `pause`, `resume`, `cancel`, `list_runs` |
+| `arquivix.companies()` | `create`, `list`, `iterate`, `get`, `update`, `remove`, `revenue_summary`, `get_nfe_settings`, `update_nfe_settings` |
+| `arquivix.certificates()` | `upload`, `list`, `remove`, `procurador` |
+| `arquivix.invoices()` | `create`, `create_batch`, `calculate`, `list`, `iterate`, `get`, `events`, `pdf`, `xml`, `download_url`, `send_email`, `cancel`, `substitute`, `overview`, `review`, `create_nfe`, `validate`, `get_by_external_id`, `resubmit`, `correct`, `discard`, `sync`, `event_xml`, `pdf_with_layout`, `numbering`, `number_gaps`, `create_inutilization`, `list_inutilizations`, `iterate_inutilizations`, `inutilization_xml` |
+| `arquivix.cte()` | `readiness`, `create`, `list`, `iterate`, `get`, `resubmit`, `cancel`, `correct`, `discard`, `sync`, `list_events`, `event_xml`, `pdf`, `xml` |
+| `arquivix.service_codes()` | `suggest` (preview, outside the contract) |
+| `arquivix.schedules()` | `list`, `iterate`, `get`, `update`, `pause`, `resume`, `cancel`, `list_runs`, `list_runs_of_type` |
 | `arquivix.imports()` | `start`, `list`, `get`, `emit`, `rows`, `iterate_rows`, `update_row`, `discard`, `download_template`, `download_errors` |
 | `arquivix.customers()` / `arquivix.cnpj()` | `search`, `iterate`, `get`, `update`, `remove` / `lookup` |
-| `arquivix.service_favorites()` | `list`, `create`, `remove` |
+| `arquivix.service_favorites()` | `list`, `list_kind`, `create`, `remove` |
 | `arquivix.accountant_package()` / `arquivix.invoice_package()` | `get`, `update`, `send`, `list_sends` / `summary`, `download` |
-| `arquivix.fiscal_profiles()` / `arquivix.service_tax_profiles()` / `arquivix.dps_sequence()` | `list`, `upsert`, `approve` / `list`, `create`, `update`, `remove`, `approve` / `get`, `set` |
-| `arquivix.integrations()` / `.integration_connections()` / `.integration_operations()` | `list_providers` / `list`, `create`, `get`, `validate`, `update_credentials`, `activate`, `pause`, `disconnect`, `list_rules`, `replace_rules`, `list_events`, `list_operations` / `complete_customer`, `retry` |
+| `arquivix.fiscal_profiles()` / `arquivix.service_tax_profiles()` / `arquivix.dps_sequence()` | `list`, `upsert`, `approve` / `list`, `create`, `update`, `remove`, `approve` / `get`, `set`, `check`, `confirm` |
+| `arquivix.integrations()` / `.integration_connections()` / `.integration_operations()` | `list_providers` / `list`, `create`, `get`, `validate`, `update_credentials`, `activate`, `pause`, `disconnect`, `list_rules`, `replace_rules`, `list_events`, `list_operations` / `list_pending`, `get`, `ignore`, `resolve`, `complete_customer`, `retry` |
 | `arquivix.webhooks()` | `list`, `create`, `remove`, `test`, `.deliveries().{list, iterate, stats, retry}` |
 | `arquivix.credits()` | `balance`, `plans`, `history`, `iterate_history`, `preview_purchase` |
 | `arquivix.billing()` | `plan`, `usage` |
@@ -335,7 +369,7 @@ Changing plans and the billing portal exist only in the dashboard, so they are n
 ## Behavior
 
 - **Auth.** Every request sends `X-API-Key`. Keys are `arquivix_test_...` or `arquivix_live_...` and belong to one account and environment; the key decides the environment.
-- **Plans.** Plan slugs are `free`, `solo`, `equipe`, `empresa` and `escala` (plus `self-hosted`): treat the slug as an open string and read the allowances from the plan.
+- **Plans.** Plan slugs are `free`, `solo`, `equipe`, `empresa` and `escala`: treat the slug as an open string and read the allowances from the plan.
 - **Environment.** Webhooks and integration connections are tied to the environment of the key that created them: manage live ones with a `arquivix_live_` key. Webhook URLs on private networks are refused.
 - **Responses.** Single resources and list items come back as the API's `data`; lists add `pagination`. Optional fields are `Option<_>`.
 - **Errors.** `code` is the API's `ERROR_*` code, falling back to `http_<status>`; local failures use `network_error` and `timeout`. On `429`, `retry_after` holds the seconds to wait.

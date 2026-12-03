@@ -31,7 +31,10 @@ impl<'c> Companies<'c> {
     }
 
     /// List companies (`GET /companies`).
-    pub async fn list(&self, params: CompanyListParams) -> Result<Paginated<Company>, ArquivixError> {
+    pub async fn list(
+        &self,
+        params: CompanyListParams,
+    ) -> Result<Paginated<Company>, ArquivixError> {
         let mut query = Vec::new();
         push_query(&mut query, "limit", params.limit.map(|l| l.to_string()));
         push_query(&mut query, "cursor", params.cursor);

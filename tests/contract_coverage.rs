@@ -467,6 +467,161 @@ const IMPLEMENTED: &[(&str, &str, &str, &str)] = &[
         "/webhooks/{id}/test",
         "webhooks.test",
     ),
+    (
+        "certificates_procurador",
+        "GET",
+        "/companies/{companyId}/certificates/procurador",
+        "certificates.procurador",
+    ),
+    (
+        "dpsSequence_check",
+        "POST",
+        "/companies/{id}/dps-sequence/check",
+        "dps_sequence.check",
+    ),
+    (
+        "dpsSequence_confirm",
+        "POST",
+        "/companies/{id}/dps-sequence/confirm",
+        "dps_sequence.confirm",
+    ),
+    (
+        "companies_getNfeSettings",
+        "GET",
+        "/companies/{id}/nfe-settings",
+        "companies.get_nfe_settings",
+    ),
+    (
+        "companies_updateNfeSettings",
+        "PUT",
+        "/companies/{id}/nfe-settings",
+        "companies.update_nfe_settings",
+    ),
+    (
+        "companies_revenueSummary",
+        "GET",
+        "/companies/{id}/revenue-summary",
+        "companies.revenue_summary",
+    ),
+    ("cte_list", "GET", "/cte", "cte.list"),
+    ("cte_create", "POST", "/cte", "cte.create"),
+    ("cte_get", "GET", "/cte/{id}", "cte.get"),
+    ("cte_resubmit", "PUT", "/cte/{id}", "cte.resubmit"),
+    ("cte_cancel", "POST", "/cte/{id}/cancel", "cte.cancel"),
+    ("cte_correct", "POST", "/cte/{id}/correction", "cte.correct"),
+    ("cte_discard", "POST", "/cte/{id}/discard", "cte.discard"),
+    (
+        "cte_listEvents",
+        "GET",
+        "/cte/{id}/events",
+        "cte.list_events",
+    ),
+    (
+        "cte_downloadEventXml",
+        "GET",
+        "/cte/{id}/events/{eventId}/xml",
+        "cte.event_xml",
+    ),
+    ("cte_downloadPdf", "GET", "/cte/{id}/pdf", "cte.pdf"),
+    ("cte_sync", "POST", "/cte/{id}/sync", "cte.sync"),
+    ("cte_downloadXml", "GET", "/cte/{id}/xml", "cte.xml"),
+    ("cte_readiness", "GET", "/cte/readiness", "cte.readiness"),
+    (
+        "integrationOperations_listPending",
+        "GET",
+        "/integrations/operations",
+        "integration_operations.list_pending",
+    ),
+    (
+        "integrationOperations_get",
+        "GET",
+        "/integrations/operations/{id}",
+        "integration_operations.get",
+    ),
+    (
+        "integrationOperations_ignore",
+        "POST",
+        "/integrations/operations/{id}/ignore",
+        "integration_operations.ignore",
+    ),
+    (
+        "integrationOperations_resolve",
+        "POST",
+        "/integrations/operations/{id}/resolve",
+        "integration_operations.resolve",
+    ),
+    (
+        "invoices_resubmit",
+        "PUT",
+        "/invoices/{id}",
+        "invoices.resubmit",
+    ),
+    (
+        "invoices_correct",
+        "POST",
+        "/invoices/{id}/corrections",
+        "invoices.correct",
+    ),
+    (
+        "invoices_discard",
+        "POST",
+        "/invoices/{id}/discard",
+        "invoices.discard",
+    ),
+    (
+        "invoices_downloadEventXml",
+        "GET",
+        "/invoices/{id}/events/{eventId}/xml",
+        "invoices.event_xml",
+    ),
+    (
+        "invoices_sync",
+        "POST",
+        "/invoices/{id}/sync",
+        "invoices.sync",
+    ),
+    (
+        "invoices_getByExternalId",
+        "GET",
+        "/invoices/external/{externalId}",
+        "invoices.get_by_external_id",
+    ),
+    (
+        "invoices_listInutilizations",
+        "GET",
+        "/invoices/inutilizations",
+        "invoices.list_inutilizations",
+    ),
+    (
+        "invoices_createInutilization",
+        "POST",
+        "/invoices/inutilizations",
+        "invoices.create_inutilization",
+    ),
+    (
+        "invoices_downloadInutilizationXml",
+        "GET",
+        "/invoices/inutilizations/{id}/xml",
+        "invoices.inutilization_xml",
+    ),
+    (
+        "invoices_numberGaps",
+        "GET",
+        "/invoices/number-gaps",
+        "invoices.number_gaps",
+    ),
+    (
+        "invoices_numbering",
+        "GET",
+        "/invoices/numbering",
+        "invoices.numbering",
+    ),
+    (
+        "invoices_validate",
+        "POST",
+        "/invoices/validate",
+        "invoices.validate",
+    ),
 ];
 
 fn spec() -> Value {
@@ -489,9 +644,9 @@ fn spec_operations() -> Vec<(String, String, String)> {
 }
 
 #[test]
-fn spec_is_contract_0_3_0_with_94_operations() {
-    assert_eq!(spec()["info"]["version"], "0.3.0");
-    assert_eq!(spec_operations().len(), 94);
+fn spec_is_contract_0_4_0_with_129_operations() {
+    assert_eq!(spec()["info"]["version"], "0.4.0");
+    assert_eq!(spec_operations().len(), 129);
 }
 
 #[test]

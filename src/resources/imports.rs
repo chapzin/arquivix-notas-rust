@@ -64,7 +64,11 @@ impl<'c> Imports<'c> {
     }
 
     /// Emit every valid row of the import (`POST /imports/:id/emit`).
-    pub async fn emit(&self, id: &str, params: &ImportEmitParams) -> Result<ImportJob, ArquivixError> {
+    pub async fn emit(
+        &self,
+        id: &str,
+        params: &ImportEmitParams,
+    ) -> Result<ImportJob, ArquivixError> {
         let mut spec = RequestSpec::post(&format!("/imports/{}/emit", encode(id)));
         if params.send_email.is_some() {
             spec = spec.json(params)?;

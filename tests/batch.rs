@@ -2,7 +2,7 @@
 //! rate fields.
 
 use arquivix_notas::{
-    CompanyCreateParams, Arquivix, InvoiceBatchItem, InvoiceCreateParams, InvoiceServiceInput,
+    Arquivix, CompanyCreateParams, InvoiceBatchItem, InvoiceCreateParams, InvoiceServiceInput,
     TaxRegime,
 };
 use pretty_assertions::assert_eq;

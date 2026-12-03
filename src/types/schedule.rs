@@ -120,6 +120,8 @@ pub struct ScheduleListParams {
     pub status: Option<ScheduleStatus>,
     /// Only schedules of this company.
     pub company_id: Option<String>,
+    /// Document type of the schedules: `nfse` or `nfe`.
+    pub r#type: Option<String>,
     /// Page size (1–1000, default 50).
     pub limit: Option<u16>,
     /// Opaque cursor from a previous page.

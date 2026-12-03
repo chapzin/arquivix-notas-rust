@@ -51,9 +51,9 @@ pub use resources::companies::CompanyListParams;
 pub use resources::credits::CreditPlanListParams;
 pub use resources::webhooks::WebhookListParams;
 pub use resources::{
-    AccountantPackage, Billing, Certificates, Cnpj, Companies, Credits, Customers, Deliveries,
+    AccountantPackage, Billing, Certificates, Cnpj, Companies, Credits, Cte, Customers, Deliveries,
     DpsSequenceResource, FiscalPortal, FiscalProfiles, Health, Imports, IntegrationConnections,
-    IntegrationOperations, Integrations, InvoicePackage, Invoices, Plans, Schedules,
+    IntegrationOperations, Integrations, InvoicePackage, Invoices, Plans, Schedules, ServiceCodes,
     ServiceFavorites, ServiceTaxProfiles, Webhooks,
 };
 pub use transport::{DownloadedFile, Paginator};
