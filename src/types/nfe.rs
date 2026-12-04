@@ -84,6 +84,9 @@ pub struct RevenueSummary {
     /// may no longer be MEI this year, in Portuguese; `None` otherwise.
     #[serde(default)]
     pub aviso_ano_anterior: Option<String>,
+    /// MEI only: the next DAS-MEI; `None` for any other regime (absent before 0.6.1).
+    #[serde(default)]
+    pub proximo_das: Option<RevenueNextDas>,
     /// Customers with the largest totals.
     #[serde(default)]
     pub top_clientes: Vec<RevenueTopCustomer>,
@@ -122,6 +125,20 @@ pub struct RevenueByOrigin {
     pub arquivix: f64,
     /// NFS-e imported from the national portal, in reais.
     pub externa: f64,
+}
+
+/// The next DAS-MEI in [`RevenueSummary::proximo_das`], seen from today (Brasília time).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RevenueNextDas {
+    /// Due date, `YYYY-MM-DD`: day 20, or the next business day when the 20th falls on a
+    /// Saturday, Sunday or national holiday.
+    pub vencimento: String,
+    /// The month this DAS pays, `YYYY-MM`.
+    pub competencia: String,
+    /// Why the due date left the 20th: `sábado`, `domingo` or `feriado nacional`; `None` when
+    /// it did not.
+    #[serde(default)]
+    pub adiado_por: Option<String>,
 }
 
 /// A customer in [`RevenueSummary::top_clientes`].

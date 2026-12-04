@@ -159,3 +159,38 @@ async fn revenue_summary_outside_the_mei_has_no_excess() {
     assert_eq!(summary.excesso_efeito, None);
     assert_eq!(summary.aviso_ano_anterior, None);
 }
+
+#[tokio::test]
+async fn revenue_summary_of_a_mei_carries_the_next_das() {
+    let p = format!("/v1/companies/{UUID}/revenue-summary");
+    let body = revenue_summary(json!({
+        "proximo_das": { "vencimento": "2026-12-21", "competencia": "2026-11", "adiado_por": "domingo" }
+    }));
+    let (_server, arquivix) = setup("GET", &p, body).await;
+    let summary = arquivix
+        .companies()
+        .revenue_summary(UUID, None)
+        .await
+        .unwrap();
+    assert_eq!(
+        summary.proximo_das,
+        Some(RevenueNextDas {
+            vencimento: "2026-12-21".into(),
+            competencia: "2026-11".into(),
+            adiado_por: Some("domingo".into()),
+        })
+    );
+}
+
+#[tokio::test]
+async fn revenue_summary_outside_the_mei_has_no_next_das() {
+    let p = format!("/v1/companies/{UUID}/revenue-summary");
+    let body = revenue_summary(json!({ "regime": "Lucro Presumido", "proximo_das": null }));
+    let (_server, arquivix) = setup("GET", &p, body).await;
+    let summary = arquivix
+        .companies()
+        .revenue_summary(UUID, None)
+        .await
+        .unwrap();
+    assert_eq!(summary.proximo_das, None);
+}

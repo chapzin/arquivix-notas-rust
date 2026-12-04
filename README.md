@@ -238,6 +238,7 @@ let summary = arquivix.companies().revenue_summary(&company_id, Some(2026)).awai
 // summary.faturado_ano, summary.limite_vigente, summary.percentual_usado,
 // summary.faixa ("ok" | "atencao" | "passou" | None), summary.por_mes (12 months)
 // summary.excesso (Some("ate_20" | "acima_20") or None), summary.excesso_efeito, summary.aviso_ano_anterior (MEI above the limit; all three null outside the MEI)
+// summary.proximo_das (Some(RevenueNextDas { vencimento: "2026-12-21", competencia: "2026-11", adiado_por: Some("domingo") }); None outside the MEI)
 ```
 
 Sums the authorized NFS-e of the year by competence date. Without a year, the current one. The NFS-e the company issued outside Arquivix Notas, imported from the national portal, count too:
