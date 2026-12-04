@@ -7,8 +7,8 @@ use crate::resources::{Companies, Invoices};
 use crate::transport::RequestSpec;
 use crate::types::invoice::Invoice;
 use crate::types::receivables::{
-    EmailPreferences, InvoicePix, PaymentReminder, PixKey, SetPaymentReminderParams,
-    SetPixKeyParams,
+    EmailPreferences, InvoicePix, PaymentReminder, PaymentTermsParams, PixKey,
+    SetPaymentReminderParams, SetPixKeyParams,
 };
 
 impl<'c> Companies<'c> {
@@ -58,6 +58,19 @@ impl<'c> Invoices<'c> {
     /// Static Pix of an authorized note (`GET /invoices/:id/pix`).
     pub async fn pix(&self, id: &str) -> Result<InvoicePix, ArquivixError> {
         let spec = RequestSpec::get(&format!("/invoices/{}/pix", encode(id)));
+        self.transport.request_json(&spec).await
+    }
+
+    /// Due date and reminder of one NFS-e (`PUT /invoices/:id/payment-terms`).
+    /// Errors: 409 `ERROR_INVOICE_NOT_PAYABLE`, 422
+    /// `ERROR_PAYMENT_DUE_DATE_INVALID`.
+    pub async fn set_payment_terms(
+        &self,
+        id: &str,
+        params: &PaymentTermsParams,
+    ) -> Result<Invoice, ArquivixError> {
+        let spec =
+            RequestSpec::put(&format!("/invoices/{}/payment-terms", encode(id))).json(params)?;
         self.transport.request_json(&spec).await
     }
 

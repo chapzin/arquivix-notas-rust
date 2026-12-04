@@ -56,8 +56,9 @@ pub struct SetPixKeyParams {
     pub declared_by_owner: Option<bool>,
 }
 
-/// Static Pix BR Code of the net amount of a note. `copia_e_cola` and
-/// `amount` are `None` when there is nothing to pay.
+/// Static Pix BR Code of what the customer pays according to the authorized
+/// NFS-e. `copia_e_cola` and `amount` are `None` when there is nothing to pay
+/// or the amount is in doubt (`unavailable`).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct InvoicePix {
@@ -69,6 +70,34 @@ pub struct InvoicePix {
     /// Amount inside the code, in reais.
     #[serde(default)]
     pub amount: Option<f64>,
+    /// Why the note goes without a Pix, when the amount is in doubt.
+    #[serde(default)]
+    pub unavailable: Option<InvoicePixUnavailable>,
+}
+
+/// Why a note goes without a Pix.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct InvoicePixUnavailable {
+    /// `WITHHOLDING_NOT_ALLOWED_FOR_REGIME`, `UNKNOWN_REGIME_WITH_WITHHOLDING`,
+    /// `ISS_WITHHELD_WITHOUT_AMOUNT`, `ISS_WITHHELD_BY_INTERMEDIARY`,
+    /// `CALCULATION_INCONSISTENT`, `NET_DIFFERS_FROM_NFSE` or
+    /// `AMOUNT_NOT_POSITIVE`.
+    pub code: String,
+    /// In Portuguese, for the issuer.
+    pub message: String,
+}
+
+/// Body of `invoices().set_payment_terms`. Both keys always go on the wire:
+/// `None` removes the due date or follows the company reminder.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PaymentTermsParams {
+    /// Due date (`YYYY-MM-DD`, from the issue up to a year ahead).
+    pub due_date: Option<String>,
+    /// `Some(true)` sends the reminder even with the company one off,
+    /// `Some(false)` never sends it, `None` follows the company setting.
+    pub reminder: Option<bool>,
 }
 
 /// E-mail preferences of the account.

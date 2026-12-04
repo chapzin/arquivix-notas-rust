@@ -520,6 +520,14 @@ pub struct Invoice {
     /// automatic Pix reconciliation.
     #[serde(default)]
     pub paid_at: Option<String>,
+    /// When the customer should pay (`YYYY-MM-DD`), told by the issuer
+    /// (`invoices().set_payment_terms`).
+    #[serde(default)]
+    pub payment_due_date: Option<String>,
+    /// The reminder of this note: `Some(true|false)` overrides the company
+    /// setting, `None` follows it.
+    #[serde(default)]
+    pub payment_reminder: Option<bool>,
     /// The last error in plain Portuguese (NFS-e).
     #[serde(default)]
     pub explained_error: Option<crate::types::receivables::ExplainedError>,
@@ -719,6 +727,9 @@ pub struct InvoiceListParams {
     /// Only invoices of this origin: `dashboard`, `api`, `integration`, `schedule` or `import`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub origin: Option<String>,
+    /// Payment state (NFS-e only): `receivable`, `viewed` or `paid`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub payment: Option<String>,
     /// Page size (1–1000, default 50).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub limit: Option<u16>,
@@ -983,6 +994,10 @@ pub struct OverviewCounts {
     /// Authorized NFS-e marked paid by hand.
     #[serde(default)]
     pub paid: i64,
+    /// Authorized NFS-e not marked paid yet (list them with `payment`
+    /// `receivable`).
+    #[serde(default)]
+    pub receivable: i64,
 }
 
 /// Invoices of one day in an overview.

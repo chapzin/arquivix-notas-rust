@@ -242,6 +242,17 @@ pub struct ServiceTaxProfile {
     pub withholding_rates: WithholdingRates,
     /// Creation timestamp (RFC 3339).
     pub created_at: String,
+    /// Simples Nacional Anexo IV only: `NONE`, `LABOR_ASSIGNMENT` or
+    /// `CONTRACT_WORK` (11% INSS withheld by a CNPJ customer, IN RFB 2.110/2022).
+    #[serde(default)]
+    pub inss_withholding: String,
+    /// Inciso of IN RFB 2.110/2022, art. 111 (`ART111_I`..`VI`) or 112
+    /// (`ART112_I`..`XXIV`).
+    #[serde(default)]
+    pub inss_withholding_service: Option<String>,
+    /// Waiver of IN RFB 2.110/2022, art. 115: `NONE`, `ART115_II` or `ART115_III`.
+    #[serde(default)]
+    pub inss_withholding_waiver: String,
 }
 
 /// Parameters for creating a service tax profile.
@@ -302,6 +313,16 @@ pub struct ServiceTaxProfileCreateParams {
     /// Withholding rates, by tax name.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub withholding_rates: Option<BTreeMap<String, String>>,
+    /// INSS withholding (Simples Nacional Anexo IV): `NONE` (default),
+    /// `LABOR_ASSIGNMENT` or `CONTRACT_WORK`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub inss_withholding: Option<String>,
+    /// `ART111_I`..`VI` or `ART112_I`..`XXIV` (contract work accepts only art. 111).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub inss_withholding_service: Option<String>,
+    /// `NONE` (default), `ART115_II` or `ART115_III`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub inss_withholding_waiver: Option<String>,
 }
 
 impl ServiceTaxProfileCreateParams {
@@ -331,6 +352,9 @@ impl ServiceTaxProfileCreateParams {
             regime_applicability: None,
             withholding_policy: None,
             withholding_rates: None,
+            inss_withholding: None,
+            inss_withholding_service: None,
+            inss_withholding_waiver: None,
         }
     }
 }
@@ -396,6 +420,16 @@ pub struct ServiceTaxProfileUpdateParams {
     /// Withholding rates, by tax name.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub withholding_rates: Option<BTreeMap<String, String>>,
+    /// INSS withholding (Simples Nacional Anexo IV): `NONE` (default),
+    /// `LABOR_ASSIGNMENT` or `CONTRACT_WORK`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub inss_withholding: Option<String>,
+    /// `ART111_I`..`VI` or `ART112_I`..`XXIV` (contract work accepts only art. 111).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub inss_withholding_service: Option<String>,
+    /// `NONE` (default), `ART115_II` or `ART115_III`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub inss_withholding_waiver: Option<String>,
 }
 
 /// The DPS numbering of a company.

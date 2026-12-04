@@ -478,6 +478,7 @@ async fn invoice_list_query_params_pass_through() {
             customer_tax_id: None,
             r#type: None,
             origin: None,
+            payment: None,
             limit: Some(3),
             cursor: None,
         })

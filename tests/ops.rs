@@ -1565,5 +1565,5 @@ async fn user_agent_carries_the_sdk_version() {
     arquivix.fiscal_portal().status().await.unwrap();
     let ua = header(&sent(&server).await.0, "user-agent").unwrap();
     assert_eq!(ua, format!("arquivix-notas-rust/{}", VERSION));
-    assert_eq!(VERSION, "0.6.0");
+    assert_eq!(VERSION, "0.7.0");
 }

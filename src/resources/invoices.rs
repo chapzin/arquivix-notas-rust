@@ -280,6 +280,7 @@ fn list_query(params: &InvoiceListParams) -> Vec<(String, String)> {
     push_query(&mut query, "customerTaxId", params.customer_tax_id.clone());
     push_query(&mut query, "type", params.r#type.clone());
     push_query(&mut query, "origin", params.origin.clone());
+    push_query(&mut query, "payment", params.payment.clone());
     push_query(&mut query, "limit", params.limit.map(|l| l.to_string()));
     push_query(&mut query, "cursor", params.cursor.clone());
     query

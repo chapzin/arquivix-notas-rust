@@ -546,6 +546,12 @@ const IMPLEMENTED: &[(&str, &str, &str, &str)] = &[
         "invoices.unmark_paid",
     ),
     (
+        "invoices_setPaymentTerms",
+        "PUT",
+        "/invoices/{id}/payment-terms",
+        "invoices.set_payment_terms",
+    ),
+    (
         "serviceCodes_suggest",
         "GET",
         "/service-codes/suggest",
@@ -741,9 +747,9 @@ fn spec_operations() -> Vec<(String, String, String)> {
 }
 
 #[test]
-fn spec_is_contract_0_6_0_with_146_operations() {
-    assert_eq!(spec()["info"]["version"], "0.6.0");
-    assert_eq!(spec_operations().len(), 146);
+fn spec_is_contract_0_7_0_with_147_operations() {
+    assert_eq!(spec()["info"]["version"], "0.7.0");
+    assert_eq!(spec_operations().len(), 147);
 }
 
 #[test]
