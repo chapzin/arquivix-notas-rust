@@ -37,7 +37,9 @@ pub use fiscal_portal::FiscalPortal;
 pub use fiscal_profiles::{FiscalProfiles, ServiceTaxProfiles};
 pub use health::Health;
 pub use imports::Imports;
-pub use integrations::{IntegrationConnections, IntegrationOperations, Integrations};
+pub use integrations::{
+    IntegrationConnections, IntegrationOperations, IntegrationPayments, Integrations,
+};
 pub use invoice_package::InvoicePackage;
 pub use invoices::Invoices;
 pub use plans::Plans;

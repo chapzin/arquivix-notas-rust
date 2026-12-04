@@ -10,7 +10,7 @@ Status: NFS-e is in production. NF-e, NFC-e and CT-e work in homologação (test
 - **Safe retries.** Issuing an invoice and sending an email accept an idempotency key.
 - **Webhook signature check** in constant time.
 
-Full API reference: <https://notas.arquivix.com/en/docs>. Machine-readable contract (OpenAPI 0.7.0): <https://notas.arquivix.com/openapi.json>; a copy is vendored in `spec/openapi.json`.
+Full API reference: <https://notas.arquivix.com/en/docs>. Machine-readable contract (OpenAPI 0.8.0): <https://notas.arquivix.com/openapi.json>; a copy is vendored in `spec/openapi.json`.
 
 ## Install
 
@@ -313,6 +313,28 @@ let reminder = arquivix.companies().set_payment_reminder(&company_id, &SetPaymen
 // reminder.max_reminders == 2, reminder.enabled_at
 ```
 
+### Payment marks the invoice as paid
+
+A payment platform connection chooses what a paid sale does with `issueOnPayment`: `false` (the default for a new connection) marks as paid the authorized NFS-e already issued, found by the reference the platform sends or by the customer CPF/CNPJ and amount, and never issues; `true` issues an invoice per paid sale. Issuing on payment works in Test only for now; in Production it is coming soon (`409 ERROR_INTEGRATION_ISSUE_ON_PAYMENT_LOCKED`). A refund or dispute undoes the mark. `credentialHints` shows the last 4 characters of each secret you gave; a secret is never returned whole. Payments that marked no invoice (`paymentMatch` `ambiguous`, with `candidates`, or `unmatched`) wait for you to say which invoice they are for:
+
+```rust
+let conn = arquivix.integration_connections().update(&connection_id,
+    &IntegrationConnectionUpdateParams { issue_on_payment: false }).await?;
+// conn.credential_hints: {"access_token": Some("WXYZ")}; a secret never comes back whole
+
+let unmatched = arquivix.integration_payments().list_unmatched(&IntegrationUnmatchedListParams {
+    environment: Some(Environment::Test),
+    limit: Some(20),
+}).await?;
+for payment in &unmatched {
+    // payment.operation.payment_match: Some("ambiguous") or Some("unmatched")
+    if let Some(candidate) = payment.candidates.first() {
+        arquivix.integration_operations()
+            .match_payment(&payment.operation.id, &candidate.invoice_id).await?;
+    }
+}
+```
+
 ### NFS-e issued outside Arquivix Notas (read only)
 
 NFS-e imported from the national portal: those the company issued elsewhere (`issued`) and those it received as taker (`received`). They never use credits; cancelling or replacing one here answers `409 ERROR_EXTERNAL_INVOICE_READ_ONLY`.
@@ -413,7 +435,7 @@ Em português: conecte o Claude Code ou o Cursor com o comando acima e peça a n
 
 ## Resources
 
-All 147 operations of the contract are covered (`tests/contract_coverage.rs` checks them against `spec/openapi.json`).
+All 150 operations of the contract are covered (`tests/contract_coverage.rs` checks them against `spec/openapi.json`).
 
 | Namespace | Operations |
 |---|---|
@@ -431,7 +453,7 @@ All 147 operations of the contract are covered (`tests/contract_coverage.rs` che
 | `arquivix.service_favorites()` | `list`, `list_kind`, `create`, `remove` |
 | `arquivix.accountant_package()` / `arquivix.invoice_package()` | `get`, `update`, `send`, `list_sends` / `summary`, `download` |
 | `arquivix.fiscal_profiles()` / `arquivix.service_tax_profiles()` / `arquivix.dps_sequence()` | `list`, `upsert`, `approve` / `list`, `create`, `update`, `remove`, `approve` / `get`, `set`, `check`, `confirm` |
-| `arquivix.integrations()` / `.integration_connections()` / `.integration_operations()` | `list_providers` / `list`, `create`, `get`, `validate`, `update_credentials`, `activate`, `pause`, `disconnect`, `list_rules`, `replace_rules`, `list_events`, `list_operations` / `list_pending`, `get`, `ignore`, `resolve`, `complete_customer`, `retry` |
+| `arquivix.integrations()` / `.integration_connections()` / `.integration_operations()` / `.integration_payments()` | `list_providers` / `list`, `create`, `get`, `update`, `validate`, `update_credentials`, `activate`, `pause`, `disconnect`, `list_rules`, `replace_rules`, `list_events`, `list_operations` / `list_pending`, `get`, `ignore`, `resolve`, `complete_customer`, `retry`, `match_payment` / `list_unmatched` |
 | `arquivix.webhooks()` | `list`, `create`, `remove`, `test`, `.deliveries().{list, iterate, stats, retry}` |
 | `arquivix.credits()` | `balance`, `plans`, `history`, `iterate_history`, `preview_purchase` |
 | `arquivix.billing()` | `plan`, `usage` |

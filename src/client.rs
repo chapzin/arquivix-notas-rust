@@ -17,7 +17,9 @@ use crate::resources::fiscal_portal::FiscalPortal;
 use crate::resources::fiscal_profiles::{FiscalProfiles, ServiceTaxProfiles};
 use crate::resources::health::Health;
 use crate::resources::imports::Imports;
-use crate::resources::integrations::{IntegrationConnections, IntegrationOperations, Integrations};
+use crate::resources::integrations::{
+    IntegrationConnections, IntegrationOperations, IntegrationPayments, Integrations,
+};
 use crate::resources::invoice_package::InvoicePackage;
 use crate::resources::invoices::Invoices;
 use crate::resources::plans::Plans;
@@ -177,6 +179,11 @@ impl Arquivix {
     /// Operations (sales) of integrations.
     pub fn integration_operations(&self) -> IntegrationOperations<'_> {
         IntegrationOperations::new(&self.transport)
+    }
+
+    /// Payments that marked no invoice as paid.
+    pub fn integration_payments(&self) -> IntegrationPayments<'_> {
+        IntegrationPayments::new(&self.transport)
     }
 
     /// Status of the national NFS-e portal.

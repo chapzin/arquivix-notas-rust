@@ -1,12 +1,13 @@
-//! Payment platform integrations: 1 + 12 + 2 ops.
+//! Payment platform integrations: 1 + 13 + 3 + 1 ops.
 
 use crate::error::ArquivixError;
 use crate::resources::companies::encode;
 use crate::transport::{push_query, RequestSpec};
 use crate::types::integration::{
     CompleteCustomerParams, IntegrationConnection, IntegrationConnectionCreateParams,
-    IntegrationConnectionCreated, IntegrationEvent, IntegrationOperation,
-    IntegrationOperationRetry, IntegrationProvider, IntegrationRule, IntegrationRuleInput,
+    IntegrationConnectionCreated, IntegrationConnectionUpdateParams, IntegrationEvent,
+    IntegrationOperation, IntegrationOperationRetry, IntegrationProvider, IntegrationRule,
+    IntegrationRuleInput, IntegrationUnmatchedListParams, IntegrationUnmatchedPayment,
 };
 
 use std::collections::BTreeMap;
@@ -63,6 +64,19 @@ impl<'c> IntegrationConnections<'c> {
     /// Get a connection (`GET /integrations/connections/:id`).
     pub async fn get(&self, id: &str) -> Result<IntegrationConnection, ArquivixError> {
         self.simple_get(id, "").await
+    }
+
+    /// Choose what a paid sale does (`PATCH /integrations/connections/:id`).
+    /// Turning `issue_on_payment` on in live answers 409
+    /// `ERROR_INTEGRATION_ISSUE_ON_PAYMENT_LOCKED` (coming soon).
+    pub async fn update(
+        &self,
+        id: &str,
+        params: &IntegrationConnectionUpdateParams,
+    ) -> Result<IntegrationConnection, ArquivixError> {
+        let spec = RequestSpec::patch(&format!("/integrations/connections/{}", encode(id)))
+            .json(params)?;
+        self.transport.request_json(&spec).await
     }
 
     /// Check the credentials and identify the external account
@@ -202,10 +216,51 @@ impl<'c> IntegrationOperations<'c> {
         self.transport.request_json(&spec).await
     }
 
-    /// Try to issue the invoice of an operation again
-    /// (`POST /integrations/operations/:id/retry`).
+    /// Say which invoice an `ambiguous` or `unmatched` payment is for and mark
+    /// it as paid (`POST /integrations/operations/:id/match`).
+    pub async fn match_payment(
+        &self,
+        id: &str,
+        invoice_id: &str,
+    ) -> Result<IntegrationOperation, ArquivixError> {
+        let spec = RequestSpec::post(&format!("/integrations/operations/{}/match", encode(id)))
+            .json(&json!({ "invoiceId": invoice_id }))?;
+        self.transport.request_json(&spec).await
+    }
+
+    /// Try to issue the invoice of an operation again; a payment looks again
+    /// for its invoice (`POST /integrations/operations/:id/retry`).
     pub async fn retry(&self, id: &str) -> Result<IntegrationOperationRetry, ArquivixError> {
         let spec = RequestSpec::post(&format!("/integrations/operations/{}/retry", encode(id)));
+        self.transport.request_json(&spec).await
+    }
+}
+
+/// Payments that marked no invoice as paid, obtained via
+/// [`Arquivix::integration_payments()`](crate::Arquivix::integration_payments).
+pub struct IntegrationPayments<'c> {
+    pub(crate) transport: &'c crate::transport::Transport,
+}
+
+impl<'c> IntegrationPayments<'c> {
+    pub(crate) fn new(transport: &'c crate::transport::Transport) -> Self {
+        Self { transport }
+    }
+
+    /// Payments whose `payment_match` is `ambiguous` (see `candidates`) or
+    /// `unmatched`, newest first (`GET /integrations/payments/unmatched`).
+    pub async fn list_unmatched(
+        &self,
+        params: &IntegrationUnmatchedListParams,
+    ) -> Result<Vec<IntegrationUnmatchedPayment>, ArquivixError> {
+        let mut query = Vec::new();
+        push_query(
+            &mut query,
+            "environment",
+            params.environment.map(|e| e.as_str().to_owned()),
+        );
+        push_query(&mut query, "limit", params.limit.map(|l| l.to_string()));
+        let spec = RequestSpec::get("/integrations/payments/unmatched").query(query);
         self.transport.request_json(&spec).await
     }
 }

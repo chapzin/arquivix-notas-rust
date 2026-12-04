@@ -155,6 +155,14 @@ pub struct IntegrationConnection {
     pub webhook_url: String,
     /// Creation timestamp (RFC 3339).
     pub created_at: String,
+    /// `true`: each paid sale issues an invoice. `false`: a payment only marks
+    /// as paid the invoice already issued.
+    #[serde(default)]
+    pub issue_on_payment: bool,
+    /// Last 4 characters of each secret you gave, by field; `None` when the
+    /// secret is shorter than 12 characters. A secret is never returned whole.
+    #[serde(default)]
+    pub credential_hints: BTreeMap<String, Option<String>>,
 }
 
 /// A newly created connection, with the secrets shown only once.
@@ -184,6 +192,58 @@ pub struct IntegrationConnectionCreateParams {
     /// Only sales from this moment on are invoiced.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub active_from: Option<String>,
+    /// `true` issues an invoice per paid sale; in live it answers 409
+    /// `ERROR_INTEGRATION_ISSUE_ON_PAYMENT_LOCKED` (coming soon).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub issue_on_payment: Option<bool>,
+}
+
+/// What a paid sale does, for
+/// [`IntegrationConnections::update`](crate::IntegrationConnections::update).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct IntegrationConnectionUpdateParams {
+    /// `false` marks as paid the invoice already issued (never issues);
+    /// `true` issues an invoice per paid sale.
+    pub issue_on_payment: bool,
+}
+
+/// An invoice an unmatched payment could be for.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct IntegrationPaymentCandidate {
+    /// The invoice.
+    pub invoice_id: String,
+    /// NFS-e number, once authorized.
+    pub nfse_number: Option<String>,
+    /// Amount in centavos.
+    pub amount_cents: i64,
+    /// When it was issued (RFC 3339).
+    pub issued_at: String,
+    /// When it was marked paid (RFC 3339).
+    pub paid_at: Option<String>,
+}
+
+/// A payment that marked no invoice as paid, with the invoices it could be for.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct IntegrationUnmatchedPayment {
+    /// The payment.
+    #[serde(flatten)]
+    pub operation: IntegrationOperation,
+    /// Invoices it could be for; empty when none was found.
+    #[serde(default)]
+    pub candidates: Vec<IntegrationPaymentCandidate>,
+}
+
+/// Filters of
+/// [`IntegrationPayments::list_unmatched`](crate::IntegrationPayments::list_unmatched).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct IntegrationUnmatchedListParams {
+    /// `test` or `live` (an API key uses its own).
+    pub environment: Option<Environment>,
+    /// How many payments (1 to 100, default 50).
+    pub limit: Option<u32>,
 }
 
 /// A rule: which service to invoice, per product.
@@ -287,6 +347,14 @@ pub struct IntegrationOperation {
     pub created_at: String,
     /// Last update timestamp (RFC 3339).
     pub updated_at: String,
+    /// For a payment that marks an invoice as paid: `matched`,
+    /// `already_paid`, `ambiguous`, `unmatched` or `undone` (an open string);
+    /// `None` for a sale that issues.
+    #[serde(default)]
+    pub payment_match: Option<String>,
+    /// The invoice this payment marked as paid.
+    #[serde(default)]
+    pub paid_invoice_id: Option<String>,
 }
 
 /// Result of retrying an operation.

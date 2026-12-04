@@ -263,6 +263,24 @@ const IMPLEMENTED: &[(&str, &str, &str, &str)] = &[
         "integration_operations.complete_customer",
     ),
     (
+        "integrationConnections_update",
+        "PATCH",
+        "/integrations/connections/{id}",
+        "integration_connections.update",
+    ),
+    (
+        "integrationOperations_matchPayment",
+        "POST",
+        "/integrations/operations/{id}/match",
+        "integration_operations.match_payment",
+    ),
+    (
+        "integrationPayments_listUnmatched",
+        "GET",
+        "/integrations/payments/unmatched",
+        "integration_payments.list_unmatched",
+    ),
+    (
         "integrationOperations_retry",
         "POST",
         "/integrations/operations/{id}/retry",
@@ -747,9 +765,9 @@ fn spec_operations() -> Vec<(String, String, String)> {
 }
 
 #[test]
-fn spec_is_contract_0_7_0_with_147_operations() {
-    assert_eq!(spec()["info"]["version"], "0.7.0");
-    assert_eq!(spec_operations().len(), 147);
+fn spec_is_contract_0_8_0_with_150_operations() {
+    assert_eq!(spec()["info"]["version"], "0.8.0");
+    assert_eq!(spec_operations().len(), 150);
 }
 
 #[test]

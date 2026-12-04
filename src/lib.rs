@@ -53,9 +53,9 @@ pub use resources::webhooks::WebhookListParams;
 pub use resources::{
     AccountantPackage, Billing, Certificates, Cnpj, Companies, Credits, Cte, Customers, Deliveries,
     Devices, DpsSequenceResource, EmailPreferencesResource, ExternalInvoices, FiscalPortal,
-    FiscalProfiles, Health, Imports, IntegrationConnections, IntegrationOperations, Integrations,
-    InvoicePackage, Invoices, NotificationPreferencesResource, Plans, Schedules, ServiceCodes,
-    ServiceFavorites, ServiceTaxProfiles, Webhooks,
+    FiscalProfiles, Health, Imports, IntegrationConnections, IntegrationOperations,
+    IntegrationPayments, Integrations, InvoicePackage, Invoices, NotificationPreferencesResource,
+    Plans, Schedules, ServiceCodes, ServiceFavorites, ServiceTaxProfiles, Webhooks,
 };
 pub use transport::{DownloadedFile, Paginator};
 pub use types::*;
