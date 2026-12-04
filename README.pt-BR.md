@@ -4,7 +4,7 @@
 
 Situação: a NFS-e está em produção. NF-e, NFC-e e CT-e funcionam por enquanto só em homologação (teste); a produção vem em breve. Regimes: MEI e Simples Nacional. Pix: estático pela chave da empresa, sem conciliação automática; a nota é marcada como paga à mão.
 
-Contrato: OpenAPI 0.6.0, 146 operações, cópia em [`spec/openapi.json`](spec/openapi.json). Toda operação tem método, e o teste de cobertura confere. A lista completa de recursos e métodos está no [README.md](README.md).
+Contrato: OpenAPI 0.7.0, 147 operações, cópia em [`spec/openapi.json`](spec/openapi.json). Toda operação tem método, e o teste de cobertura confere. A lista completa de recursos e métodos está no [README.md](README.md).
 
 ## Instalação
 
@@ -70,6 +70,16 @@ let key = arquivix.companies().set_pix_key(&empresa_id, &SetPixKeyParams {
 }).await?;
 let pix = arquivix.invoices().pix(&nota_id).await?; // pix.copia_e_cola, pix.amount
 arquivix.invoices().mark_paid(&nota_id).await?; // paid_at; unmark_paid undoes it
+```
+
+Quando o valor que o tomador paga está em dúvida, a nota vai sem Pix e `unavailable` diz por quê (`code`, `message`). Cada NFS-e pode ter vencimento e lembrete próprio (lembrete nulo segue a configuração da empresa; vencimento nulo tira a data), e a lista filtra o que falta receber (`payment`: `receivable`, `viewed`, `paid`; o overview conta `receivable`).
+
+```rust
+let prazo = PaymentTermsParams { due_date: Some("2026-12-20".into()), reminder: Some(true) };
+let nota = arquivix.invoices().set_payment_terms(&nota_id, &prazo).await?;
+// erros 409 ERROR_INVOICE_NOT_PAYABLE, 422 ERROR_PAYMENT_DUE_DATE_INVALID; None vai como null
+let filtro = InvoiceListParams { payment: Some("receivable".into()), ..Default::default() };
+let pagina = arquivix.invoices().list(&filtro).await?; // também "viewed" e "paid"
 ```
 
 ## Lembrete de cobrança

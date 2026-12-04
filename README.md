@@ -10,7 +10,7 @@ Status: NFS-e is in production. NF-e, NFC-e and CT-e work in homologação (test
 - **Safe retries.** Issuing an invoice and sending an email accept an idempotency key.
 - **Webhook signature check** in constant time.
 
-Full API reference: <https://notas.arquivix.com/en/docs>. Machine-readable contract (OpenAPI 0.6.0): <https://notas.arquivix.com/openapi.json>; a copy is vendored in `spec/openapi.json`.
+Full API reference: <https://notas.arquivix.com/en/docs>. Machine-readable contract (OpenAPI 0.7.0): <https://notas.arquivix.com/openapi.json>; a copy is vendored in `spec/openapi.json`.
 
 ## Install
 
@@ -284,6 +284,16 @@ let pix = arquivix.invoices().pix(&invoice_id).await?; // pix.copia_e_cola, pix.
 arquivix.invoices().mark_paid(&invoice_id).await?; // paid_at; unmark_paid undoes it
 ```
 
+When the amount the customer pays is in doubt, the note goes without a Pix and `unavailable` says why (`code`, `message`). Each NFS-e may carry a due date and its own reminder (a null reminder follows the company setting; a null due date removes it), and the list filters what is still to receive (`payment`: `receivable`, `viewed`, `paid`; the overview counts `receivable`).
+
+```rust
+let terms = PaymentTermsParams { due_date: Some("2026-12-20".into()), reminder: Some(true) };
+let invoice = arquivix.invoices().set_payment_terms(&invoice_id, &terms).await?;
+// errors 409 ERROR_INVOICE_NOT_PAYABLE, 422 ERROR_PAYMENT_DUE_DATE_INVALID; None goes as null
+let filter = InvoiceListParams { payment: Some("receivable".into()), ..Default::default() };
+let page = arquivix.invoices().list(&filter).await?; // also "viewed" and "paid"
+```
+
 ### E-mail preferences
 
 ```rust
@@ -403,13 +413,13 @@ Em português: conecte o Claude Code ou o Cursor com o comando acima e peça a n
 
 ## Resources
 
-All 146 operations of the contract are covered (`tests/contract_coverage.rs` checks them against `spec/openapi.json`).
+All 147 operations of the contract are covered (`tests/contract_coverage.rs` checks them against `spec/openapi.json`).
 
 | Namespace | Operations |
 |---|---|
 | `arquivix.companies()` | `create`, `list`, `iterate`, `get`, `update`, `remove`, `revenue_summary`, `revenue_summary_by_origin`, `get_nfe_settings`, `update_nfe_settings`, `get_pix_key`, `set_pix_key`, `delete_pix_key`, `get_payment_reminder`, `set_payment_reminder` |
 | `arquivix.certificates()` | `upload`, `list`, `remove`, `procurador` |
-| `arquivix.invoices()` | `create`, `create_batch`, `calculate`, `list`, `iterate`, `get`, `events`, `pdf`, `xml`, `download_url`, `send_email`, `cancel`, `substitute`, `overview`, `overview_with`, `review`, `create_nfe`, `validate`, `get_by_external_id`, `resubmit`, `correct`, `discard`, `sync`, `event_xml`, `pdf_with_layout`, `numbering`, `number_gaps`, `create_inutilization`, `list_inutilizations`, `iterate_inutilizations`, `inutilization_xml`, `pix`, `mark_paid`, `unmark_paid` |
+| `arquivix.invoices()` | `create`, `create_batch`, `calculate`, `list`, `iterate`, `get`, `events`, `pdf`, `xml`, `download_url`, `send_email`, `cancel`, `substitute`, `overview`, `overview_with`, `review`, `create_nfe`, `validate`, `get_by_external_id`, `resubmit`, `correct`, `discard`, `sync`, `event_xml`, `pdf_with_layout`, `numbering`, `number_gaps`, `create_inutilization`, `list_inutilizations`, `iterate_inutilizations`, `inutilization_xml`, `pix`, `set_payment_terms`, `mark_paid`, `unmark_paid` |
 | `arquivix.cte()` | `readiness`, `create`, `list`, `iterate`, `get`, `resubmit`, `cancel`, `correct`, `discard`, `sync`, `list_events`, `event_xml`, `pdf`, `xml` |
 | `arquivix.service_codes()` | `suggest` |
 | `arquivix.email_preferences()` | `get`, `update` |
