@@ -399,15 +399,19 @@ std::fs::write(pdf.file_name.as_deref().unwrap_or("invoice.pdf"), &pdf.bytes)?;
 
 ### Verify webhook signatures
 
+Every delivery carries `X-Arquivix-Timestamp` (Unix seconds of that attempt) and `X-Arquivix-Signature-V1: v1=<hex>`, the HMAC-SHA256 of `<timestamp>.<raw body>` with the webhook secret. `verify_signature_v1` checks the HMAC in constant time and rejects a timestamp more than 5 minutes away from your clock (default 300 seconds; `verify_signature_v1_at` takes another tolerance), so a captured request cannot be replayed.
+
 ```rust
-use arquivix_notas::verify_signature;
+use arquivix_notas::verify_signature_v1;
 
 // raw_body: the request body bytes exactly as received (do not re-serialize);
-// the header is X-Arquivix-Signature.
-if verify_signature(&raw_body, signature_header, "whsec_…") {
+// timestamp and signature: the X-Arquivix-Timestamp and X-Arquivix-Signature-V1 headers.
+if verify_signature_v1(&raw_body, timestamp, signature, "whsec_…") {
     // authentic: deduplicate by the event id, the same event can arrive twice
 }
 ```
+
+`verify_signature` (header `X-Arquivix-Signature: sha256=<hex>`, HMAC of the body only) is deprecated: it has no timestamp, and the API sends that header only until 2027-06-30. Move to `verify_signature_v1`.
 
 ## AI agents (MCP)
 

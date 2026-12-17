@@ -86,7 +86,7 @@ pub struct Webhook {
 /// A newly created webhook, including its signing secret.
 ///
 /// The `secret` is returned only once, at creation time. Store it to verify
-/// signatures with [`verify_signature`](crate::verify_signature).
+/// signatures with [`verify_signature_v1`](crate::verify_signature_v1).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct WebhookWithSecret {

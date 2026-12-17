@@ -29,10 +29,11 @@
 //! ## Webhook signatures
 //!
 //! ```no_run
-//! use arquivix_notas::verify_signature;
+//! use arquivix_notas::verify_signature_v1;
 //!
-//! # fn handle(raw_body: &[u8], header: Option<&str>, secret: &str) -> bool {
-//! verify_signature(raw_body, header, secret)
+//! # fn handle(raw_body: &[u8], timestamp: Option<&str>, signature: Option<&str>, secret: &str) -> bool {
+//! // X-Arquivix-Timestamp and X-Arquivix-Signature-V1; 5-minute tolerance.
+//! verify_signature_v1(raw_body, timestamp, signature, secret)
 //! # }
 //! ```
 
@@ -59,7 +60,9 @@ pub use resources::{
 };
 pub use transport::{DownloadedFile, Paginator};
 pub use types::*;
+#[allow(deprecated)]
 pub use webhooks::verify_signature;
+pub use webhooks::{verify_signature_v1, verify_signature_v1_at, DEFAULT_WEBHOOK_TOLERANCE};
 
 /// The SDK version (kept in sync with `Cargo.toml`).
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
